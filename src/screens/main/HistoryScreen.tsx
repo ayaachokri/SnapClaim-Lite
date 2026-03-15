@@ -1,0 +1,184 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  RefreshControl,
+  StatusBar,
+  TextInput,
+} from 'react-native';
+import useTheme from '../../theme/useTheme';
+import { useClaims }    from '../../hooks/useClaims';
+import StatusChip       from '../../components/ui/StatusChip';
+import { Claim }        from '../../services/claims.service';
+import { CLAIM_TYPE_CONFIG, ClaimType, ClaimStatus } from '../../types/claim.types';
+
+const STATUS_FILTERS: { label: string; value: ClaimStatus | 'all' }[] = [
+  { label: 'Tous',       value: 'all'     },
+  { label: 'Brouillon',  value: 'draft'   },
+  { label: 'Signé',      value: 'signed'  },
+  { label: 'Partagé',    value: 'shared'  },
+  { label: 'En cours',   value: 'pending' },
+];
+
+interface HistoryScreenProps {
+  onSelectClaim: (claim: Claim) => void;
+}
+
+const HistoryScreen = ({ onSelectClaim }: HistoryScreenProps) => {
+  const { theme }  = useTheme();
+  const { claims, isLoading, loadClaims } = useClaims();
+
+  const [search,    setSearch]    = useState('');
+  const [filter,    setFilter]    = useState<ClaimStatus | 'all'>('all');
+
+  useEffect(() => { loadClaims(); }, []);
+
+  const filtered = claims.filter(c => {
+    const matchFilter = filter === 'all' || c.status === filter;
+    const matchSearch = !search || c.title.toLowerCase().includes(search.toLowerCase())
+      || (c.address ?? '').toLowerCase().includes(search.toLowerCase());
+    return matchFilter && matchSearch;
+  });
+
+  const renderItem = ({ item }: { item: Claim }) => {
+    const cfg = CLAIM_TYPE_CONFIG[item.claim_type as ClaimType];
+    return (
+      <TouchableOpacity
+        style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        onPress={() => onSelectClaim(item)}
+        activeOpacity={0.8}
+      >
+        <View style={[styles.typeIcon, { backgroundColor: (cfg?.color ?? '#6C63FF') + '18' }]}>
+          <Text style={{ fontSize: 22 }}>{cfg?.icon ?? '📋'}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 5 }}>
+          <Text style={[styles.cardTitle, { color: theme.text1 }]} numberOfLines={1}>
+            {item.title}
+          </Text>
+          <Text style={[styles.cardMeta, { color: theme.text3 }]}>
+            {item.date} · {item.city || item.address || 'Localisation inconnue'}
+          </Text>
+          <StatusChip variant={item.status} />
+        </View>
+        <Text style={[styles.chevron, { color: theme.text3 }]}>›</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <StatusBar barStyle="light-content" />
+
+      {/* Header */}
+      <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
+        <Text style={[styles.headerTitle, { color: theme.text1 }]}>Historique</Text>
+        <Text style={[styles.headerSub, { color: theme.text3 }]}>
+          {claims.length} constat{claims.length > 1 ? 's' : ''}
+        </Text>
+
+        {/* Search */}
+        <View style={[styles.searchBar, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+          <Text style={{ fontSize: 14 }}>🔍</Text>
+          <TextInput
+            style={[styles.searchInput, { color: theme.text1 }]}
+            placeholder="Rechercher un constat..."
+            placeholderTextColor={theme.text3}
+            value={search}
+            onChangeText={setSearch}
+          />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch('')}>
+              <Text style={{ color: theme.text3, fontSize: 14 }}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Filter chips */}
+        <View style={styles.filterRow}>
+          {STATUS_FILTERS.map(f => (
+            <TouchableOpacity
+              key={f.value}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: filter === f.value ? '#6C63FF' : theme.bg,
+                  borderColor:     filter === f.value ? '#6C63FF' : theme.border,
+                },
+              ]}
+              onPress={() => setFilter(f.value)}
+            >
+              <Text style={[
+                styles.filterLabel,
+                { color: filter === f.value ? '#fff' : theme.text2 },
+              ]}>
+                {f.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* List */}
+      <FlatList
+        data={filtered}
+        keyExtractor={item => item.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={loadClaims}
+            tintColor="#6C63FF"
+            colors={['#6C63FF']}
+          />
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyIcon}>📋</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text1 }]}>
+              {search ? 'Aucun résultat' : 'Aucun constat'}
+            </Text>
+            <Text style={[styles.emptySub, { color: theme.text3 }]}>
+              {search
+                ? `Aucun constat ne correspond à "${search}"`
+                : 'Créez votre premier constat en appuyant sur +'}
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  root:   { flex: 1 },
+  header: { padding: 20, paddingTop: 52, gap: 12, borderBottomWidth: 1 },
+  headerTitle: { fontSize: 26, fontWeight: '800' },
+  headerSub:   { fontSize: 12, marginTop: -8 },
+
+  searchBar:   { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
+  searchInput: { flex: 1, fontSize: 13, fontWeight: '500' },
+
+  filterRow:   { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  filterChip:  { borderRadius: 20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
+  filterLabel: { fontSize: 11, fontWeight: '700' },
+
+  list: { padding: 16, gap: 10, paddingBottom: 100 },
+
+  card:      { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 14 },
+  typeIcon:  { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  cardTitle: { fontSize: 13, fontWeight: '700' },
+  cardMeta:  { fontSize: 11 },
+  chevron:   { fontSize: 22, fontWeight: '300' },
+
+  empty:      { alignItems: 'center', paddingTop: 80, gap: 10 },
+  emptyIcon:  { fontSize: 48 },
+  emptyTitle: { fontSize: 18, fontWeight: '800' },
+  emptySub:   { fontSize: 13, textAlign: 'center', lineHeight: 20, maxWidth: 260 },
+});
+
+export default HistoryScreen;

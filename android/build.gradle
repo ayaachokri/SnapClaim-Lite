@@ -1,0 +1,26 @@
+// android/build.gradle
+buildscript {
+    ext {
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 36
+        targetSdkVersion = 36
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.1.20"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.1.1") // specify a version
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+    }
+}
+
+// Make sure this plugin is applied
+apply plugin: "com.facebook.react.rootproject"
+
+// NOTE: repository configuration is now handled in settings.gradle
+// The old dependencyResolutionManagement block has been moved there.
