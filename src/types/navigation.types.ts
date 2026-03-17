@@ -8,6 +8,8 @@ export type AuthStackParamList = {
   Login:      undefined;
   Register:   undefined;
   VerifyOTP:  { email: string };
+  ForgotPassword: undefined;
+
 };
 
 export type MainTabParamList = {
@@ -17,7 +19,6 @@ export type MainTabParamList = {
   Share:     undefined;
   Settings:  undefined;
 };
-
 export type ClaimStackParamList = {
   Step1_Photo:  undefined;
   Step2_Form:   undefined;

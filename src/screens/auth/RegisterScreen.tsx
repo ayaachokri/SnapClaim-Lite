@@ -30,9 +30,7 @@ const RegisterScreen = () => {
   const [email,     setEmail]     = useState('');
   const [password,  setPassword]  = useState('');
   const [showPass,  setShowPass]  = useState(false);
-
-  // simple inline validation
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors,    setErrors]    = useState<Record<string, string>>({});
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -43,14 +41,26 @@ const RegisterScreen = () => {
     return Object.keys(e).length === 0;
   };
 
- const handleRegister = async () => {
-  if (!validate()) return;
-  const ok = await signUp(email, password, fullName);
-  if (ok) {
-    // Navigate to OTP verification
-    navigation.navigate('VerifyOTP', { email });
-  }
-};
+  // ── Password strength helpers ──────────────────────────────────────────────
+  const getStrengthColor = (pass: string) => {
+    if (pass.length < 6)  return '#FF4D6D';   // red
+    if (pass.length < 10) return '#FFB020';   // yellow
+    return '#00E5A0';                          // green
+  };
+
+  const getStrengthText = (pass: string) => {
+    if (pass.length < 6)  return 'Mot de passe faible';
+    if (pass.length < 10) return 'Mot de passe moyen';
+    return 'Mot de passe fort';
+  };
+
+  const handleRegister = async () => {
+    if (!validate()) return;
+    const ok = await signUp(email, password, fullName);
+    if (ok) {
+      navigation.navigate('VerifyOTP', { email });
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -65,7 +75,6 @@ const RegisterScreen = () => {
       >
         <StatusBar barStyle="light-content" />
 
-        {/* Header */}
         <GradientHeader minHeight={180}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Text style={styles.backText}>← Retour</Text>
@@ -75,10 +84,8 @@ const RegisterScreen = () => {
           <Text style={styles.headerSub}>Gratuit et sans engagement</Text>
         </GradientHeader>
 
-        {/* Form */}
         <View style={[styles.form, { backgroundColor: theme.bg }]}>
 
-          {/* API error banner */}
           {error ? (
             <View style={[styles.errorBanner, { backgroundColor: 'rgba(255,77,109,0.1)', borderColor: 'rgba(255,77,109,0.3)' }]}>
               <Text style={styles.errorText}>⚠️ {error}</Text>
@@ -113,6 +120,29 @@ const RegisterScreen = () => {
             secureTextEntry={!showPass}
             error={errors.password}
           />
+
+          {/* Password strength bar */}
+          {password.length > 0 && (
+            <View style={styles.strengthContainer}>
+              <View style={styles.strengthBarRow}>
+                <View style={[
+                  styles.strengthBar,
+                  { backgroundColor: password.length >= 1 ? getStrengthColor(password) : 'transparent' }
+                ]} />
+                <View style={[
+                  styles.strengthBar,
+                  { backgroundColor: password.length >= 6 ? getStrengthColor(password) : 'rgba(255,255,255,0.1)' }
+                ]} />
+                <View style={[
+                  styles.strengthBar,
+                  { backgroundColor: password.length >= 10 ? getStrengthColor(password) : 'rgba(255,255,255,0.1)' }
+                ]} />
+              </View>
+              <Text style={[styles.strengthLabel, { color: getStrengthColor(password) }]}>
+                {getStrengthText(password)}
+              </Text>
+            </View>
+          )}
 
           <TouchableOpacity
             onPress={() => setShowPass(v => !v)}
@@ -165,6 +195,12 @@ const styles = StyleSheet.create({
   showPass:     { alignSelf: 'flex-start' },
   showPassText: { fontSize: 12, fontWeight: '600' },
   terms:        { fontSize: 11, textAlign: 'center', marginTop: 4 },
+
+  // ── Strength bar ────────────────────────────────────────────────────────────
+  strengthContainer: { gap: 6 },
+  strengthBarRow:    { flexDirection: 'row', gap: 6 },
+  strengthBar:       { flex: 1, height: 4, borderRadius: 2 },
+  strengthLabel:     { fontSize: 11, fontWeight: '600' },
 });
 
 export default RegisterScreen;

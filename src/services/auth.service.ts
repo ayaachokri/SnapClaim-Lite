@@ -39,7 +39,12 @@ async resendOTP(email: string) {
   });
   if (error) throw error;
 },
-
+async resetPassword(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: 'snapclaim://reset-password',
+  });
+  if (error) throw error;
+},
   async signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;

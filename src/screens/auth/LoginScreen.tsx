@@ -34,7 +34,6 @@ const LoginScreen = () => {
     if (!email || !password) return;
     const ok = await signIn(email, password);
     // RootNavigator auto-redirects to Main on session change
-    // no manual navigation needed
   };
 
   return (
@@ -50,7 +49,6 @@ const LoginScreen = () => {
       >
         <StatusBar barStyle="light-content" />
 
-        {/* Header */}
         <GradientHeader minHeight={180}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Text style={styles.backText}>← Retour</Text>
@@ -60,10 +58,8 @@ const LoginScreen = () => {
           <Text style={styles.headerSub}>Connectez-vous à votre compte</Text>
         </GradientHeader>
 
-        {/* Form */}
         <View style={[styles.form, { backgroundColor: theme.bg }]}>
 
-          {/* Error banner */}
           {error ? (
             <View style={[styles.errorBanner, { backgroundColor: 'rgba(255,77,109,0.1)', borderColor: 'rgba(255,77,109,0.3)' }]}>
               <Text style={styles.errorText}>⚠️ {error}</Text>
@@ -97,7 +93,11 @@ const LoginScreen = () => {
             </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.forgotRow}>
+          {/* ── Forgot password ── */}
+          <TouchableOpacity
+            style={styles.forgotRow}
+            onPress={() => navigation.navigate('ForgotPassword')}
+            activeOpacity={0.7}>
             <Text style={[styles.forgotText, { color: theme.brand.violet }]}>
               Mot de passe oublié ?
             </Text>
