@@ -197,10 +197,11 @@ const styles = StyleSheet.create({
   terms:        { fontSize: 11, textAlign: 'center', marginTop: 4 },
 
   // ── Strength bar ────────────────────────────────────────────────────────────
-  strengthContainer: { gap: 6 },
-  strengthBarRow:    { flexDirection: 'row', gap: 6 },
-  strengthBar:       { flex: 1, height: 4, borderRadius: 2 },
-  strengthLabel:     { fontSize: 11, fontWeight: '600' },
+  
+strengthContainer: { marginTop: -8 , marginBottom: 4},
+strengthBarRow:    { flexDirection: 'row', marginBottom: 6 },
+strengthBar:       { flex: 1, height: 4, borderRadius: 2, marginHorizontal: 3 },
+strengthLabel:     { fontSize: 11, fontWeight: '600' },
 });
 
 export default RegisterScreen;
