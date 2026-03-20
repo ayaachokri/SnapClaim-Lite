@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "885467412123",
+    "project_id": "snappclaimlite",
+    "storage_bucket": "snappclaimlite.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:885467412123:android:1c641c24be7a069d6af83e",
+        "android_client_info": {
+          "package_name": "com.snapclaimlite"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgpvMLLg0wfFxHqqwVGM_RmUjNCDCJGg4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -17,6 +17,7 @@ import Avatar           from '../../components/ui/Avatar';
 import ClaimDetailModal from '../../components/ui/ClaimDetailModal';
 import { CLAIM_TYPE_CONFIG, ClaimType } from '../../types/claim.types';
 import { Claim } from '../../services/claims.service';
+import { useNotifications } from '../../hooks/useNotifications';
 
 const { width: SW } = Dimensions.get('window');
 
@@ -27,6 +28,7 @@ const DashboardScreen = () => {
     claims, stats, isLoading,
     loadClaims, setActiveClaim, activeClaim, deleteClaim,
   } = useClaims();
+   useNotifications();
 
   const [modalVisible, setModalVisible] = useState(false);
 

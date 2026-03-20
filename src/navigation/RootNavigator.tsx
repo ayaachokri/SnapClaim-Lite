@@ -5,17 +5,30 @@ import { supabase } from '../lib/supabase';
 import AuthNavigator from './AuthNavigator';
 import MainTabNavigator from './MainTabNavigator';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
+import SharedClaimScreen from '../screens/claim/SharedClaimScreen';
 import { View } from 'react-native';
 import useTheme from '../theme/useTheme';
 import { useAuthStore } from '../store/authStore';
+import { Linking } from 'react-native';
 
 const Stack = createStackNavigator<RootStackParamList>();
 
 const RootNavigator = () => {
-  const { theme }              = useTheme();
+  const { theme } = useTheme();
   const { setUser, setSession: setStoreSession } = useAuthStore();
-  const [session,  setSession]  = useState<any>(null);
-  const [checking, setChecking] = useState(true);
+  const [session,     setSession]     = useState<any>(null);
+  const [checking,    setChecking]    = useState(true);
+  const [shareToken,  setShareToken]  = useState<string | null>(null);
+
+  // Parse deep link URL
+  const handleDeepLink = (url: string | null) => {
+    if (!url) return;
+    // snapclaim://claim/SHARE_TOKEN
+    const match = url.match(/snapclaim:\/\/claim\/([a-z0-9]+)/i);
+    if (match) {
+      setShareToken(match[1]);
+    }
+  };
 
   useEffect(() => {
     // Check existing session
@@ -36,7 +49,20 @@ const RootNavigator = () => {
       setChecking(false);
     });
 
-    return () => subscription.unsubscribe();
+    // Handle deep link when app is already open
+    const linkingSub = Linking.addEventListener('url', ({ url }) => {
+      handleDeepLink(url);
+    });
+
+    // Handle deep link when app opens from closed state
+    Linking.getInitialURL().then(url => {
+      handleDeepLink(url);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+      linkingSub.remove();
+    };
   }, []);
 
   if (checking) {
@@ -44,6 +70,16 @@ const RootNavigator = () => {
       <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
         <LoadingSpinner label="Chargement..." />
       </View>
+    );
+  }
+
+  // If deep link with share token → show shared claim (no auth needed)
+  if (shareToken) {
+    return (
+      <SharedClaimScreen
+        shareToken={shareToken}
+        onClose={() => setShareToken(null)}
+      />
     );
   }
 
