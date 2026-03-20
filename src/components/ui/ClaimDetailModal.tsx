@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,13 +8,17 @@ import {
   TouchableOpacity,
   Dimensions,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import useTheme from '../../theme/useTheme';
 import { Claim } from '../../services/claims.service';
 import { CLAIM_TYPE_CONFIG, ClaimType } from '../../types/claim.types';
-import StatusChip  from './StatusChip';
-import PrimaryButton from './PrimaryButton';
-import OutlineButton from './OutlineButton';
+import StatusChip      from './StatusChip';
+import PrimaryButton   from './PrimaryButton';
+import OutlineButton   from './OutlineButton';
+import PDFViewerScreen from '../../screens/claim/PDFViewerScreen';
+import { usePDF }      from '../../hooks/usePDF';
+import { useAuthStore } from '../../store/authStore';
 
 const { height: SH } = Dimensions.get('window');
 
@@ -29,10 +33,41 @@ interface Props {
 const ClaimDetailModal: React.FC<Props> = ({
   claim, visible, onClose, onDelete, onShare,
 }) => {
-  const { theme } = useTheme();
+  const { theme }                     = useTheme();
+  const { user }                      = useAuthStore();
+  const { isGenerating, generatePDF } = usePDF();
+  const [pdfHtml,  setPdfHtml]        = useState<string | null>(null);
+  const [showPDF,  setShowPDF]        = useState(false);
+
   if (!claim) return null;
 
   const cfg = CLAIM_TYPE_CONFIG[claim.claim_type as ClaimType];
+
+  const handleViewPDF = async () => {
+    if (!claim || !user) return;
+    const { supabase } = require('../../lib/supabase');
+    const { data } = await supabase.functions.invoke('generate-pdf', {
+      body: { claimId: claim.id, userId: user.id },
+    });
+    if (data?.html) {
+      setPdfHtml(data.html);
+      setShowPDF(true);
+    }
+  };
+
+  if (showPDF && pdfHtml) {
+    return (
+      <PDFViewerScreen
+        html={pdfHtml}
+        title={claim.title}
+        onClose={() => setShowPDF(false)}
+        onShare={() => {
+          setShowPDF(false);
+          onShare(claim);
+        }}
+      />
+    );
+  }
 
   return (
     <Modal
@@ -73,11 +108,11 @@ const ClaimDetailModal: React.FC<Props> = ({
 
           {/* Info rows */}
           <View style={[styles.infoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <InfoRow icon="📅" label="Date"        value={`${claim.date} à ${claim.time ?? '--:--'}`} theme={theme} />
-            <InfoRow icon="💥" label="Type"        value={cfg?.label ?? claim.claim_type}              theme={theme} />
-            <InfoRow icon="📍" label="Adresse"     value={claim.address || 'Non renseignée'}           theme={theme} />
+            <InfoRow icon="📅" label="Date"    value={`${claim.date} à ${claim.time ?? '--:--'}`} theme={theme} />
+            <InfoRow icon="💥" label="Type"    value={cfg?.label ?? claim.claim_type}              theme={theme} />
+            <InfoRow icon="📍" label="Adresse" value={claim.address || 'Non renseignée'}           theme={theme} />
             {claim.city ? (
-              <InfoRow icon="🏙️" label="Ville"    value={claim.city}                                  theme={theme} />
+              <InfoRow icon="🏙️" label="Ville" value={claim.city} theme={theme} />
             ) : null}
             {claim.latitude && claim.longitude ? (
               <InfoRow
@@ -121,12 +156,17 @@ const ClaimDetailModal: React.FC<Props> = ({
           {/* Metadata */}
           <View style={[styles.infoCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <Text style={[styles.sectionLabel, { color: theme.text3 }]}>INFORMATIONS</Text>
-            <InfoRow icon="🆔" label="ID"      value={claim.id.slice(0, 8) + '...'}                                 theme={theme} />
-            <InfoRow icon="📅" label="Créé le" value={new Date(claim.created_at).toLocaleDateString('fr-FR')}       theme={theme} />
-            <InfoRow icon="🔄" label="Modifié" value={new Date(claim.updated_at).toLocaleDateString('fr-FR')}       theme={theme} />
+            <InfoRow icon="🆔" label="ID"      value={claim.id.slice(0, 8) + '...'}                           theme={theme} />
+            <InfoRow icon="📅" label="Créé le" value={new Date(claim.created_at).toLocaleDateString('fr-FR')} theme={theme} />
+            <InfoRow icon="🔄" label="Modifié" value={new Date(claim.updated_at).toLocaleDateString('fr-FR')} theme={theme} />
           </View>
 
           {/* Actions */}
+          <PrimaryButton
+            label={isGenerating ? 'Génération...' : '📄 Voir le constat PDF'}
+            onPress={handleViewPDF}
+            loading={isGenerating}
+          />
           <PrimaryButton
             label="📤 Partager ce constat"
             onPress={() => onShare(claim)}
@@ -158,7 +198,7 @@ const InfoRow = ({
 );
 
 const styles = StyleSheet.create({
-  root:   { flex: 1 },
+  root:       { flex: 1 },
   handleWrap: { alignItems: 'center', paddingTop: 10, paddingBottom: 4 },
   handle:     { width: 36, height: 4, borderRadius: 2 },
 
@@ -169,8 +209,8 @@ const styles = StyleSheet.create({
   closeBtn:  { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   closeBtnText: { fontSize: 16, fontWeight: '600' },
 
-  body:        { padding: 16, gap: 14, paddingBottom: 60 },
-  sectionLabel:{ fontSize: 9, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 8 },
+  body:         { padding: 16, gap: 14, paddingBottom: 60 },
+  sectionLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 8 },
 
   infoCard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
   infoRow:  { flexDirection: 'row', alignItems: 'center', gap: 10 },

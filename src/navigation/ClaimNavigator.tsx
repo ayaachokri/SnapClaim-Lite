@@ -3,7 +3,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { ClaimStackParamList } from '../types/navigation.types';
 import Step1_PhotoScreen  from '../screens/claim/Step1_PhotoScreen';
 import Step2_FormScreen   from '../screens/claim/Step2_FormScreen';
-import Step3_SignScreen   from '../screens/claim/Step3_SignScreen';
+import Step3_SignScreen   from '../screens/claim/SignatureScreen';
 import Step4_ReviewScreen from '../screens/claim/Step4_ReviewScreen';
 
 const Stack = createStackNavigator<ClaimStackParamList>();
