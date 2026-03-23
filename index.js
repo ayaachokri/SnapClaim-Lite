@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from './src/theme/ThemeContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import OfflineBanner from './src/components/ui/OfflineBanner';
+import { Toast } from './src/components/ui/Toast';
 import { name as appName } from './app.json';
 
 const Root = () => (
@@ -21,6 +22,7 @@ const Root = () => (
         </NavigationContainer>
       </ThemeProvider>
     </SafeAreaProvider>
+    <Toast />
   </GestureHandlerRootView>
 );
 

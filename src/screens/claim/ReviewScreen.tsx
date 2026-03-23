@@ -16,7 +16,7 @@ import { CapturedPhoto, ANGLE_GUIDES } from '../../services/camera.service';
 import PrimaryButton  from '../../components/ui/PrimaryButton';
 import OutlineButton  from '../../components/ui/OutlineButton';
 import GradientHeader from '../../components/layout/GradientHeader';
-
+import { showToast } from '../../components/ui/Toast';
 interface Props {
   form:       ClaimFormData;
   photos:     CapturedPhoto[];
@@ -32,18 +32,21 @@ const ReviewScreen: React.FC<Props> = ({
   const cfg = CLAIM_TYPE_CONFIG[form.claimType as ClaimType];
 
   const handleSubmit = async () => {
-    Alert.alert(
-      'Soumettre le constat',
-      'Confirmez-vous la création de ce constat ? Il sera enregistré comme brouillon.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Confirmer',
-          onPress: onSubmit,
+  Alert.alert(
+    'Soumettre le constat',
+    'Confirmez-vous la création de ce constat ? Il sera enregistré comme brouillon.',
+    [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Confirmer',
+        onPress: async () => {
+          await onSubmit();
+          showToast.success('Constat soumis ✅', 'Votre constat a été enregistré');
         },
-      ]
-    );
-  };
+      },
+    ]
+  );
+};
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>

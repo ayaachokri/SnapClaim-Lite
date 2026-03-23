@@ -1,4 +1,6 @@
+
 import React, { useEffect, useState, useCallback } from 'react';
+
 import {
   View,
   Text,
@@ -15,6 +17,7 @@ import StatusChip       from '../../components/ui/StatusChip';
 import { Claim }        from '../../services/claims.service';
 import { CLAIM_TYPE_CONFIG, ClaimType, ClaimStatus } from '../../types/claim.types';
 
+
 const STATUS_FILTERS: { label: string; value: ClaimStatus | 'all' }[] = [
   { label: 'Tous',       value: 'all'     },
   { label: 'Brouillon',  value: 'draft'   },
@@ -25,21 +28,26 @@ const STATUS_FILTERS: { label: string; value: ClaimStatus | 'all' }[] = [
 
 interface HistoryScreenProps {
   onSelectClaim: (claim: Claim) => void;
+  initialSearch?: string;
 }
 
-const HistoryScreen = ({ onSelectClaim }: HistoryScreenProps) => {
+const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => {
   const { theme }  = useTheme();
   const { claims, isLoading, loadClaims } = useClaims();
 
-  const [search,    setSearch]    = useState('');
+  const [search,    setSearch]    = useState(initialSearch);
   const [filter,    setFilter]    = useState<ClaimStatus | 'all'>('all');
+  
 
   useEffect(() => { loadClaims(); }, []);
 
   const filtered = claims.filter(c => {
+    const [searchQuery, setSearchQuery] = useState('');
     const matchFilter = filter === 'all' || c.status === filter;
     const matchSearch = !search || c.title.toLowerCase().includes(search.toLowerCase())
+    
       || (c.address ?? '').toLowerCase().includes(search.toLowerCase());
+    
     return matchFilter && matchSearch;
   });
 

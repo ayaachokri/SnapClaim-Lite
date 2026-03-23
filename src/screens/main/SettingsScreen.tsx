@@ -14,6 +14,7 @@ import { useAuthStore } from '../../store/authStore';
 import { authService }  from '../../services/auth.service';
 import Avatar           from '../../components/ui/Avatar';
 import Toggle           from '../../components/ui/Toggle';
+import { showToast } from '../../components/ui/Toast';
 
 const SettingsScreen = () => {
   const { theme, isDark, toggleTheme } = useTheme();
@@ -154,7 +155,7 @@ const SettingsScreen = () => {
             icon="🗄️"
             label="Vider le cache"
             theme={theme}
-            onPress={() => Alert.alert('Cache vidé', 'Le cache a été vidé avec succès.')}
+            onPress={() => showToast.info('Cache vidé 🗄️', 'Le cache a été vidé avec succès')}
             showArrow
           />
         </SettingSection>

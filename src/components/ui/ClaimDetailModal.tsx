@@ -19,6 +19,7 @@ import OutlineButton   from './OutlineButton';
 import PDFViewerScreen from '../../screens/claim/PDFViewerScreen';
 import { usePDF }      from '../../hooks/usePDF';
 import { useAuthStore } from '../../store/authStore';
+import { showToast } from '../ui/Toast';
 
 const { height: SH } = Dimensions.get('window');
 
@@ -176,6 +177,7 @@ const ClaimDetailModal: React.FC<Props> = ({
             onPress={() => {
               onDelete(claim.id);
               onClose();
+              showToast.success('Supprimé 🗑️', 'Constat supprimé avec succès');
             }}
           />
 
