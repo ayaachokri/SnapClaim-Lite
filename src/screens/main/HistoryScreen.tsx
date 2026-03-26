@@ -1,6 +1,4 @@
-
-import React, { useEffect, useState, useCallback } from 'react';
-
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -17,13 +15,12 @@ import StatusChip       from '../../components/ui/StatusChip';
 import { Claim }        from '../../services/claims.service';
 import { CLAIM_TYPE_CONFIG, ClaimType, ClaimStatus } from '../../types/claim.types';
 
-
 const STATUS_FILTERS: { label: string; value: ClaimStatus | 'all' }[] = [
-  { label: 'Tous',       value: 'all'     },
-  { label: 'Brouillon',  value: 'draft'   },
-  { label: 'Signé',      value: 'signed'  },
-  { label: 'Partagé',    value: 'shared'  },
-  { label: 'En cours',   value: 'pending' },
+  { label: 'Tous',      value: 'all'     },
+  { label: 'Brouillon', value: 'draft'   },
+  { label: 'Signé',     value: 'signed'  },
+  { label: 'Partagé',   value: 'shared'  },
+  { label: 'En cours',  value: 'pending' },
 ];
 
 interface HistoryScreenProps {
@@ -32,22 +29,22 @@ interface HistoryScreenProps {
 }
 
 const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => {
-  const { theme }  = useTheme();
+  const { theme } = useTheme();
   const { claims, isLoading, loadClaims } = useClaims();
 
-  const [search,    setSearch]    = useState(initialSearch);
-  const [filter,    setFilter]    = useState<ClaimStatus | 'all'>('all');
-  
+  const [search, setSearch] = useState<string>(initialSearch ?? '');
+  const [filter, setFilter] = useState<ClaimStatus | 'all'>('all');
 
   useEffect(() => { loadClaims(); }, []);
 
-  const filtered = claims.filter(c => {
-    const [searchQuery, setSearchQuery] = useState('');
+  // ── Safe filtered list ────────────────────────────────────────────────────
+  const safeClaims = claims ?? [];
+
+  const filtered = safeClaims.filter(c => {
     const matchFilter = filter === 'all' || c.status === filter;
-    const matchSearch = !search || c.title.toLowerCase().includes(search.toLowerCase())
-    
+    const matchSearch = !search
+      || c.title.toLowerCase().includes(search.toLowerCase())
       || (c.address ?? '').toLowerCase().includes(search.toLowerCase());
-    
     return matchFilter && matchSearch;
   });
 
@@ -57,8 +54,7 @@ const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => 
       <TouchableOpacity
         style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
         onPress={() => onSelectClaim(item)}
-        activeOpacity={0.8}
-      >
+        activeOpacity={0.8}>
         <View style={[styles.typeIcon, { backgroundColor: (cfg?.color ?? '#6C63FF') + '18' }]}>
           <Text style={{ fontSize: 22 }}>{cfg?.icon ?? '📋'}</Text>
         </View>
@@ -84,7 +80,7 @@ const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => 
       <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         <Text style={[styles.headerTitle, { color: theme.text1 }]}>Historique</Text>
         <Text style={[styles.headerSub, { color: theme.text3 }]}>
-          {claims.length} constat{claims.length > 1 ? 's' : ''}
+          {safeClaims.length} constat{safeClaims.length > 1 ? 's' : ''}
         </Text>
 
         {/* Search */}
@@ -116,8 +112,7 @@ const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => 
                   borderColor:     filter === f.value ? '#6C63FF' : theme.border,
                 },
               ]}
-              onPress={() => setFilter(f.value)}
-            >
+              onPress={() => setFilter(f.value)}>
               <Text style={[
                 styles.filterLabel,
                 { color: filter === f.value ? '#fff' : theme.text2 },
@@ -171,9 +166,9 @@ const styles = StyleSheet.create({
   searchBar:   { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
   searchInput: { flex: 1, fontSize: 13, fontWeight: '500' },
 
-  filterRow:   { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  filterChip:  { borderRadius: 20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
-  filterLabel: { fontSize: 11, fontWeight: '700' },
+  filterRow:  { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  filterChip: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
+  filterLabel:{ fontSize: 11, fontWeight: '700' },
 
   list: { padding: 16, gap: 10, paddingBottom: 100 },
 
