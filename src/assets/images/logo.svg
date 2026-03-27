@@ -1,0 +1,17 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1024" height="1024" rx="220" fill="#1A1640"/>
+  <ellipse cx="300" cy="290" rx="200" ry="170" fill="#6C63FF" opacity="0.25"/>
+  <ellipse cx="780" cy="810" rx="215" ry="185" fill="#FF4D6D" opacity="0.20"/>
+  <rect x="272" y="440" width="480" height="338" rx="40" fill="#2D2A5E" stroke="#6C63FF" stroke-width="6"/>
+  <circle cx="512" cy="609" r="113" fill="#1A1640" stroke="#6C63FF" stroke-width="7"/>
+  <circle cx="512" cy="609" r="78" fill="#0D0B2E" stroke="#FF4D6D" stroke-width="6"/>
+  <circle cx="512" cy="609" r="44" fill="#FF4D6D" opacity="0.85"/>
+  <circle cx="490" cy="587" r="11" fill="#fff" opacity="0.35"/>
+  <rect x="422" y="398" width="196" height="55" rx="22" fill="#2D2A5E" stroke="#6C63FF" stroke-width="5"/>
+  <circle cx="730" cy="472" r="18" fill="#FF4D6D" opacity="0.9"/>
+  <rect x="598" y="598" width="240" height="185" rx="22" fill="#6C63FF" opacity="0.92"/>
+  <line x1="625" y1="648" x2="810" y2="648" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <line x1="625" y1="685" x2="790" y2="685" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  <line x1="625" y1="722" x2="765" y2="722" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.4"/>
+  <polyline points="625,760 648,782 692,735" fill="none" stroke="#00E5A0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

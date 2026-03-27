@@ -1,5 +1,6 @@
 import React from 'react';
-import { createStackNavigator, CardStyleInterpolators } from '@react-navigation/stack';
+import { createStackNavigator } from '@react-navigation/stack';
+import { TransitionPresets } from '@react-navigation/stack';
 import { AuthStackParamList } from '../types/navigation.types';
 import OnboardingScreen    from '../screens/auth/OnboardingScreen';
 import LoginScreen         from '../screens/auth/LoginScreen';
@@ -13,16 +14,9 @@ const AuthNavigator = () => (
   <Stack.Navigator
     id="auth"
     screenOptions={{
-      headerShown: false,
-      // `contentStyle` is not a valid option for `@react-navigation/stack` in this setup.
-      // Use `cardStyle` to control the card background.
-      cardStyle: { backgroundColor: '#0D0B1E' },
-      cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
-      transitionSpec: {
-        open:  { animation: 'spring', config: { stiffness: 1000, damping: 500, mass: 3, overshootClamping: true } },
-        close: { animation: 'spring', config: { stiffness: 1000, damping: 500, mass: 3, overshootClamping: true } },
-      },
-    }}>
+  headerShown: false,
+  ...TransitionPresets.SlideFromRightIOS,
+    }}> 
     <Stack.Screen name="Onboarding"     component={OnboardingScreen}     />
     <Stack.Screen name="Login"          component={LoginScreen}          />
     <Stack.Screen name="Register"       component={RegisterScreen}       />
