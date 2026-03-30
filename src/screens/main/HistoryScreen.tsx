@@ -165,7 +165,7 @@ const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => 
 const styles = StyleSheet.create({
   root:   { flex: 1 },
   header: { padding: 20, paddingTop: 52, gap: 12, borderBottomWidth: 1 },
-  headerTitle: { fontSize: 26, fontWeight: '800' },
+  headerTitle: { fontSize: 24, fontWeight: '800' },
   headerSub:   { fontSize: 12, marginTop: -8 },
 
   searchBar:   { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
@@ -179,8 +179,8 @@ const styles = StyleSheet.create({
 
   card:      { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 14 },
   typeIcon:  { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  cardTitle: { fontSize: 13, fontWeight: '700' },
-  cardMeta:  { fontSize: 11 },
+  cardTitle: { fontSize: 14, fontWeight: '700' },
+  cardMeta:  { fontSize: 12 },
   chevron:   { fontSize: 22, fontWeight: '300' },
 
   empty:      { alignItems: 'center', paddingTop: 80, gap: 10 },

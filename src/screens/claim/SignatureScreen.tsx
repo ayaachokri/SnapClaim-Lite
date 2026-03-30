@@ -79,7 +79,7 @@ const Step3_SignScreen = () => {
         </TouchableOpacity>
         <Text style={styles.stepBadge}>ÉTAPE 3 / 4</Text>
         <Text style={styles.headerTitle}>✍️ Signature</Text>
-        <Text style={styles.headerSub}>Signez pour valider le constat</Text>
+        <Text style={styles.headerSub}>Signez pour confirmer les informations</Text>
         <View style={styles.progressBar}>
           <View style={[styles.progressFill, { width: '75%' }]} />
         </View>
@@ -154,7 +154,7 @@ const Step3_SignScreen = () => {
 
         {!signed && (
           <Text style={[styles.hint, { color: theme.text3 }]}>
-            Signez puis appuyez sur "Valider" pour continuer
+            Signez puis appuyez sur "Valider" avant de continuer
           </Text>
         )}
 
@@ -165,11 +165,11 @@ const Step3_SignScreen = () => {
 
 const styles = StyleSheet.create({
   root:    { flex: 1 },
-  backBtn: { marginBottom: 8 },
+  backBtn: { marginBottom: 8, alignSelf: 'flex-start' },
   backText:{ color: 'rgba(255,255,255,.7)', fontSize: 13, fontWeight: '600' },
-  stepBadge:    { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4 },
-  headerTitle:  { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 2 },
-  headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.6)', marginBottom: 12 },
+  stepBadge:    { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4, textTransform: 'uppercase' },
+  headerTitle:  { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 2 },
+  headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.7)', marginBottom: 12 },
   progressBar:  { height: 3, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 2 },
   progressFill: { height: 3, backgroundColor: '#00E5A0', borderRadius: 2 },
 

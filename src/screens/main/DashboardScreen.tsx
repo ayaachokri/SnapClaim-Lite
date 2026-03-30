@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   StatusBar,
-  Dimensions,
 } from 'react-native';
 import useTheme from '../../theme/useTheme';
 import { useClaims }    from '../../hooks/useClaims';
@@ -22,9 +21,6 @@ import { useNotifications } from '../../hooks/useNotifications';
 import Svg, { Path, Circle } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { Toast, showToast } from '../../components/ui/Toast';
-
-const { width: SW } = Dimensions.get('window');
 
 const NewClaimIcon = () => (
   <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
@@ -182,7 +178,7 @@ const DashboardScreen = () => {
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionTitle, { color: theme.text1 }]}>Constats récents</Text>
-              <TouchableOpacity>
+              <TouchableOpacity onPress={() => navigation.navigate('History')}>
                 <Text style={[styles.seeAll, { color: '#4F46E5' }]}>Voir tout</Text>
               </TouchableOpacity>
             </View>
@@ -244,7 +240,7 @@ const styles = StyleSheet.create({
   headerBlob2:   { position: 'absolute', width: 150, height: 150, borderRadius: 75,  backgroundColor: 'rgba(124,58,237,.18)', bottom: -40, left: -30 },
   headerContent: { padding: 20, paddingTop: 56, gap: 20, position: 'relative', zIndex: 1 },
   headerTop:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  greeting:      { fontSize: 13, color: 'rgba(255,255,255,.6)', fontWeight: '600', marginBottom: 2 },
+  greeting:      { fontSize: 12, color: 'rgba(255,255,255,.65)', fontWeight: '600', marginBottom: 2 },
   userName:      { fontSize: 24, fontWeight: '800', color: '#fff' },
   statsRow:      { flexDirection: 'row', gap: 10 },
   statCard:      { flex: 1, borderRadius: 12, padding: 12, alignItems: 'center', gap: 4 },
@@ -253,7 +249,7 @@ const styles = StyleSheet.create({
   body:          { padding: 20, gap: 24, paddingBottom: 100 },
   section:       { gap: 12 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle:  { fontSize: 16, fontWeight: '800' },
+  sectionTitle:  { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1.2 },
   seeAll:        { fontSize: 12, fontWeight: '700' },
   actionsRow:    { flexDirection: 'row', gap: 10 },
   actionCard:    { flex: 1, borderRadius: 16, padding: 16, alignItems: 'center', gap: 10, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6 },
@@ -265,8 +261,8 @@ const styles = StyleSheet.create({
   emptySub:      { fontSize: 12, textAlign: 'center', lineHeight: 18 },
   claimCard:     { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 14 },
   claimTypeIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  claimTitle:    { fontSize: 13, fontWeight: '700' },
-  claimMeta:     { fontSize: 11 },
+  claimTitle:    { fontSize: 14, fontWeight: '700' },
+  claimMeta:     { fontSize: 12 },
   chevron:       { fontSize: 22, fontWeight: '300' },
   tipCard:       { flexDirection: 'row', gap: 12, borderRadius: 14, borderWidth: 1, padding: 16, alignItems: 'flex-start' },
   tipIcon:       { fontSize: 20 },

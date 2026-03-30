@@ -86,27 +86,14 @@ const Step2_FormScreen = () => {
 
       <GradientHeader minHeight={140}>
         <TouchableOpacity
-  style={[styles.gpsBtn, { backgroundColor: locationLoading ? '#4A4672' : '#6C63FF' }]}
-  onPress={async () => {
-    const loc = await fetchLocation();
-    if (loc) {
-      setForm({
-        address:   loc.address ?? '',
-        city:      loc.city ?? '',
-        latitude:  loc.latitude,
-        longitude: loc.longitude,
-      });
-    }
-  }}
-  disabled={locationLoading}
-  activeOpacity={0.85}>
-  <Text style={styles.gpsBtnText}>
-    {locationLoading ? '⏳' : '📍'}
-  </Text>
-</TouchableOpacity>
+          onPress={() => navigation.goBack()}
+          style={styles.backBtn}
+          activeOpacity={0.8}>
+          <Text style={styles.backText}>← Retour</Text>
+        </TouchableOpacity>
         <Text style={styles.stepBadge}>ÉTAPE 2 / 4</Text>
         <Text style={styles.headerTitle}>📋 Formulaire</Text>
-        <Text style={styles.headerSub}>Détails du constat</Text>
+        <Text style={styles.headerSub}>Complétez les informations du constat</Text>
         <View style={styles.progressBar}>
           <View style={[styles.progressFill, { width: '50%' }]} />
         </View>
@@ -176,7 +163,7 @@ const Step2_FormScreen = () => {
             </Text>
           </View>
           <TextInputField
-            label="TITRE DU CONSTAT"
+            label="DESCRIPTION"
             placeholder="Décrivez ce qui s'est passé..."
             value={form.description}
             onChangeText={text => {
@@ -336,11 +323,11 @@ const Step2_FormScreen = () => {
 
 const styles = StyleSheet.create({
   root:    { flex: 1 },
-  backBtn: { marginBottom: 8 },
+  backBtn: { marginBottom: 8, alignSelf: 'flex-start' },
   backText:{ color: 'rgba(255,255,255,.7)', fontSize: 13, fontWeight: '600' },
-  stepBadge:    { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4 },
-  headerTitle:  { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 2 },
-  headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.6)', marginBottom: 12 },
+  stepBadge:    { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4, textTransform: 'uppercase' },
+  headerTitle:  { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 2 },
+  headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.7)', marginBottom: 12 },
   progressBar:  { height: 3, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 2 },
   progressFill: { height: 3, backgroundColor: '#00E5A0', borderRadius: 2 },
 
@@ -348,7 +335,7 @@ const styles = StyleSheet.create({
 
   fieldWrap:  { marginBottom: 16 },
   labelRow:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  fieldLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 2 },
+  fieldLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   required:   { color: '#FF4D6D', fontSize: 12, fontWeight: '800' },
   counter:    { fontSize: 11, fontWeight: '600' },
 
@@ -361,7 +348,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     gap: 6,
   },
-  typeIcon:  { fontSize: 24 },
   typeLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
 
   row: { flexDirection: 'row', gap: 12, marginBottom: 16 },

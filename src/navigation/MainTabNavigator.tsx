@@ -106,7 +106,11 @@ const MainTabNavigator = () => {
         <Tab.Screen name="History">
           {() => <HistoryScreen onSelectClaim={handleSelectClaim} />}
         </Tab.Screen>
-        <Tab.Screen name="Claim"     component={ClaimNavigator}  />
+        <Tab.Screen
+          name="Claim"
+          component={ClaimNavigator}
+          options={{ unmountOnBlur: true }}
+        />
         <Tab.Screen name="Share"     component={ShareScreen}     />
         <Tab.Screen name="Settings"  component={SettingsScreen}  />
       </Tab.Navigator>

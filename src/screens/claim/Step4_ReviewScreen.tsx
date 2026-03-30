@@ -101,7 +101,7 @@ const Step4_ReviewScreen = () => {
         </TouchableOpacity>
         <Text style={styles.stepBadge}>ÉTAPE 4 / 4</Text>
         <Text style={styles.headerTitle}>👀 Récapitulatif</Text>
-        <Text style={styles.headerSub}>Vérifiez avant de soumettre</Text>
+        <Text style={styles.headerSub}>Vérifiez les éléments avant soumission</Text>
         <View style={styles.progressBar}>
           <View style={[styles.progressFill, { width: '100%' }]} />
         </View>
@@ -240,11 +240,11 @@ const InfoRow = ({ label, value, theme }: { label: string; value: string; theme:
 
 const styles = StyleSheet.create({
   root:    { flex: 1 },
-  backBtn: { marginBottom: 8 },
+  backBtn: { marginBottom: 8, alignSelf: 'flex-start' },
   backText:{ color: 'rgba(255,255,255,.7)', fontSize: 13, fontWeight: '600' },
-  stepBadge:    { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4 },
-  headerTitle:  { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 2 },
-  headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.6)', marginBottom: 12 },
+  stepBadge:    { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4, textTransform: 'uppercase' },
+  headerTitle:  { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 2 },
+  headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.7)', marginBottom: 12 },
   progressBar:  { height: 3, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 2 },
   progressFill: { height: 3, backgroundColor: '#00E5A0', borderRadius: 2 },
   body: { padding: 20, paddingBottom: 40 },
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   card:       { borderRadius: 14, borderWidth: 1, overflow: 'hidden', marginBottom: 14 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, paddingBottom: 10 },
   cardIcon:   { fontSize: 16 },
-  cardTitle:  { fontSize: 13, fontWeight: '800' },
+  cardTitle:  { fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' },
   cardBody:   { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
   infoRow:   { flexDirection: 'row', gap: 10 },
   infoLabel: { fontSize: 11, fontWeight: '700', width: 90, flexShrink: 0 },

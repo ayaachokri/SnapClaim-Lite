@@ -55,9 +55,9 @@ const ClaimStep1Screen: React.FC<Props> = ({ form, onChange, onNext, onBack }) =
         <TouchableOpacity onPress={onBack} style={styles.backBtn}>
           <Text style={styles.backText}>← Retour</Text>
         </TouchableOpacity>
-        <Text style={styles.stepBadge}>ETAPE 1 / 4</Text>
+        <Text style={styles.stepBadge}>ÉTAPE 1 / 4</Text>
         <Text style={styles.headerTitle}>Informations générales</Text>
-        <Text style={styles.headerSub}>Décrivez votre sinistre</Text>
+        <Text style={styles.headerSub}>Décrivez rapidement votre sinistre</Text>
 
         {/* Progress bar */}
         <View style={styles.progressBar}>
@@ -149,6 +149,11 @@ const ClaimStep1Screen: React.FC<Props> = ({ form, onChange, onNext, onBack }) =
         </View>
 
         <PrimaryButton label="Suivant — Localisation →" onPress={handleNext} />
+        {(!form.title.trim() || !form.claimType || !form.date) && (
+          <Text style={[styles.inlineHint, { color: theme.text3 }]}>
+            Remplissez le titre, le type et la date pour continuer.
+          </Text>
+        )}
 
       </ScrollView>
     </View>
@@ -159,9 +164,9 @@ const styles = StyleSheet.create({
   root:        { flex: 1 },
   backBtn:     { marginBottom: 8 },
   backText:    { color: 'rgba(255,255,255,.7)', fontSize: 13, fontWeight: '600' },
-  stepBadge:   { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4 },
-  headerTitle: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 2 },
-  headerSub:   { fontSize: 12, color: 'rgba(255,255,255,.6)', marginBottom: 12 },
+  stepBadge:   { fontSize: 10, fontWeight: '800', letterSpacing: 2, color: 'rgba(255,255,255,.5)', marginBottom: 4, textTransform: 'uppercase' },
+  headerTitle: { fontSize: 24, fontWeight: '800', color: '#fff', marginBottom: 2 },
+  headerSub:   { fontSize: 12, color: 'rgba(255,255,255,.7)', marginBottom: 12 },
   progressBar: { height: 3, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 2 },
   progressFill:{ height: 3, backgroundColor: '#FF4D6D', borderRadius: 2 },
 
@@ -173,10 +178,10 @@ const styles = StyleSheet.create({
 
   typeGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   typeCard:    { width: '30%', borderRadius: 12, borderWidth: 1.5, padding: 12, alignItems: 'center', gap: 6 },
-  typeIcon:    { fontSize: 22 },
-  typeLabel:   { fontSize: 10, fontWeight: '700', textAlign: 'center' },
+  typeLabel:   { fontSize: 11, fontWeight: '700', textAlign: 'center' },
 
   row:         { flexDirection: 'row', gap: 12 },
+  inlineHint:  { fontSize: 11, textAlign: 'center', marginTop: 8 },
 });
 
 export default ClaimStep1Screen;

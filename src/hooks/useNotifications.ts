@@ -10,7 +10,9 @@ export const useNotifications = () => {
     if (!user) return;
 
     // Initialize notifications
-    notificationsService.initialize(user.id);
+    notificationsService.initialize(user.id).catch(error => {
+      console.warn('Notifications initialization failed:', error);
+    });
 
     // Handle foreground messages
     const unsubscribe = notificationsService.onForegroundMessage(message => {

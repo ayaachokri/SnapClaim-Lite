@@ -40,7 +40,8 @@ export const notificationsService = {
         token,
         platform: Platform.OS,
       }, {
-        onConflict: 'user_id',
+        // Token is unique per device, so conflicts should be resolved by token.
+        onConflict: 'token',
       });
     if (error) throw error;
   },
@@ -56,7 +57,11 @@ export const notificationsService = {
 
     // Handle token refresh
     messaging().onTokenRefresh(async newToken => {
-      await notificationsService.saveTokenToSupabase(newToken, userId);
+      try {
+        await notificationsService.saveTokenToSupabase(newToken, userId);
+      } catch (error) {
+        console.warn('Token refresh save failed:', error);
+      }
     });
   },
 
