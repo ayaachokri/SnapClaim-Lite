@@ -12,6 +12,7 @@ import {
 import useTheme from '../../theme/useTheme';
 import { useClaims }    from '../../hooks/useClaims';
 import StatusChip       from '../../components/ui/StatusChip';
+import ClaimTypeIcon    from '../../components/ui/ClaimTypeIcon';
 import { Claim }        from '../../services/claims.service';
 import { CLAIM_TYPE_CONFIG, ClaimType, ClaimStatus } from '../../types/claim.types';
 
@@ -56,7 +57,11 @@ const HistoryScreen = ({ onSelectClaim, initialSearch }: HistoryScreenProps) => 
         onPress={() => onSelectClaim(item)}
         activeOpacity={0.8}>
         <View style={[styles.typeIcon, { backgroundColor: (cfg?.color ?? '#6C63FF') + '18' }]}>
-          <Text style={{ fontSize: 22 }}>{cfg?.icon ?? '📋'}</Text>
+          <ClaimTypeIcon
+            type={item.claim_type as ClaimType}
+            size={22}
+            color={cfg?.color ?? '#6C63FF'}
+          />
         </View>
         <View style={{ flex: 1, gap: 5 }}>
           <Text style={[styles.cardTitle, { color: theme.text1 }]} numberOfLines={1}>

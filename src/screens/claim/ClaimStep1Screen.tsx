@@ -12,6 +12,16 @@ import { ClaimFormData, ClaimType, CLAIM_TYPE_CONFIG } from '../../types/claim.t
 import TextInputField from '../../components/ui/TextInputField';
 import PrimaryButton  from '../../components/ui/PrimaryButton';
 import GradientHeader from '../../components/layout/GradientHeader';
+import { Car, LockKeyhole, Hammer, Flame, CloudRain, ClipboardList } from 'lucide-react-native';
+
+const TYPE_ICONS: Record<ClaimType, React.ComponentType<{ size?: number; color?: string }>> = {
+  collision:   Car,
+  vol:          LockKeyhole,
+  vandalisme:   Hammer,
+  incendie:     Flame,
+  intemperie:   CloudRain,
+  autre:        ClipboardList,
+};
 
 interface Props {
   form:     ClaimFormData;
@@ -81,6 +91,8 @@ const ClaimStep1Screen: React.FC<Props> = ({ form, onChange, onNext, onBack }) =
           <View style={styles.typeGrid}>
             {(Object.entries(CLAIM_TYPE_CONFIG) as [ClaimType, any][]).map(([key, cfg]) => {
               const isSelected = form.claimType === key;
+              const Icon = TYPE_ICONS[key];
+              const iconColor = isSelected ? cfg.color : theme.text2;
               return (
                 <TouchableOpacity
                   key={key}
@@ -94,7 +106,7 @@ const ClaimStep1Screen: React.FC<Props> = ({ form, onChange, onNext, onBack }) =
                   onPress={() => onChange({ claimType: key })}
                   activeOpacity={0.75}
                 >
-                  <Text style={styles.typeIcon}>{cfg.icon}</Text>
+                  <Icon size={24} color={iconColor} />
                   <Text style={[styles.typeLabel, { color: isSelected ? cfg.color : theme.text2 }]}>
                     {cfg.label}
                   </Text>

@@ -1,3 +1,4 @@
+import BootSplash from 'react-native-bootsplash';
 import React, { useEffect, useState } from 'react';
 import { createStackNavigator, CardStyleInterpolators } from '@react-navigation/stack';
 import { RootStackParamList } from '../types/navigation.types';
@@ -26,11 +27,13 @@ const RootNavigator = () => {
   };
 
   useEffect(() => {
+     BootSplash.hide({ fade: true });
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setStoreSession(data.session);
       if (data.session?.user) setUser(data.session.user);
       setChecking(false);
+      
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -50,12 +53,12 @@ const RootNavigator = () => {
   }, []);
 
   if (checking) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <LoadingSpinner label="Chargement..." />
-      </View>
-    );
-  }
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <LoadingSpinner label="Chargement..." />
+    </View>
+  );
+}
 
   if (shareToken) {
     return (

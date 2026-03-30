@@ -1,4 +1,3 @@
-// src/screens/claim/Step4_ReviewScreen.tsx
 import React, { useState } from 'react';
 import {
   View,
@@ -23,6 +22,7 @@ import PrimaryButton  from '../../components/ui/PrimaryButton';
 import OutlineButton  from '../../components/ui/OutlineButton';
 import { supabase } from '../../lib/supabase';
 import { pdfService } from '../../lib/pdf';
+import { showToast } from '../../components/ui/Toast';
 
 type Nav = StackNavigationProp<ClaimStackParamList, 'Step4_Review'>;
 
@@ -30,8 +30,8 @@ const Step4_ReviewScreen = () => {
   const { theme }  = useTheme();
   const navigation = useNavigation<Nav>();
   const { form, photos, signatureUri, resetClaim } = useClaimStore();
-  const [loading,  setLoading]  = useState(false);
-  const [claimId,  setClaimId]  = useState<string | null>(null);
+  const [loading,   setLoading]   = useState(false);
+  const [claimId,   setClaimId]   = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const cfg = form.claimType ? CLAIM_TYPE_CONFIG[form.claimType as ClaimType] : null;
@@ -54,14 +54,15 @@ const Step4_ReviewScreen = () => {
     try {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (!currentUser) {
-        Alert.alert('Erreur', 'Utilisateur non connecté.');
+        showToast.error('Utilisateur non connecté.');
         return;
       }
       const claim = await claimsService.createClaim(form, currentUser.id);
       setClaimId(claim.id);
       setSubmitted(true);
+      showToast.success('Constat enregistré ! Générez maintenant le PDF.', '✅ Constat soumis');
     } catch (err: any) {
-      Alert.alert('Erreur', err?.message ?? 'Impossible de créer le constat.');
+      showToast.error(err?.message ?? 'Impossible de créer le constat.');
     } finally {
       setLoading(false);
     }
@@ -70,27 +71,21 @@ const Step4_ReviewScreen = () => {
   // ── Generate PDF ──────────────────────────────────────────────────────────
   const handleGeneratePDF = async () => {
     if (!claimId) {
-      Alert.alert('Info', 'Soumettez d\'abord le constat.');
+      showToast.info('Soumettez d\'abord le constat.');
       return;
     }
     setLoading(true);
     try {
       const url = await pdfService.generatePDF(claimId);
       if (url) {
-        Alert.alert(
-          '✅ PDF Généré!',
-          'Votre PDF a été généré avec succès.',
-          [{
-            text: 'OK',
-            onPress: () => {
-              resetClaim();
-              navigation.navigate('Step1_Photo');
-            }
-          }]
-        );
+        showToast.success('Votre PDF a été généré avec succès.', '✅ PDF Généré');
+        setTimeout(() => {
+          resetClaim();
+          navigation.navigate('Step1_Photo');
+        }, 1500);
       }
     } catch (err: any) {
-      Alert.alert('Erreur', err?.message ?? 'Impossible de générer le PDF.');
+      showToast.error(err?.message ?? 'Impossible de générer le PDF.');
     } finally {
       setLoading(false);
     }
@@ -116,7 +111,6 @@ const Step4_ReviewScreen = () => {
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}>
 
-        {/* ── Submitted banner ── */}
         {submitted && (
           <View style={[styles.submittedBanner, { backgroundColor: 'rgba(0,229,160,.08)', borderColor: 'rgba(0,229,160,.2)' }]}>
             <Text style={styles.submittedIcon}>✅</Text>
@@ -126,7 +120,6 @@ const Step4_ReviewScreen = () => {
           </View>
         )}
 
-        {/* ── Type banner ── */}
         {cfg && (
           <View style={[
             styles.typeBanner,
@@ -142,7 +135,6 @@ const Step4_ReviewScreen = () => {
           </View>
         )}
 
-        {/* ── Informations ── */}
         <SectionCard title="Informations" icon="📋" theme={theme}>
           <InfoRow label="Titre"       value={form.title || '—'}  theme={theme} />
           <InfoRow label="Type"        value={cfg?.label || '—'}  theme={theme} />
@@ -151,13 +143,11 @@ const Step4_ReviewScreen = () => {
           {form.description ? <InfoRow label="Description" value={form.description} theme={theme} /> : null}
         </SectionCard>
 
-        {/* ── Localisation ── */}
         <SectionCard title="Localisation" icon="📍" theme={theme}>
           <InfoRow label="Adresse" value={form.address || 'Non renseignée'} theme={theme} />
           {form.city ? <InfoRow label="Ville" value={form.city} theme={theme} /> : null}
         </SectionCard>
 
-        {/* ── Photos ── */}
         <SectionCard title={`Photos (${photos.length})`} icon="📸" theme={theme}>
           {photos.length === 0 ? (
             <Text style={[styles.empty, { color: theme.text3 }]}>Aucune photo</Text>
@@ -175,7 +165,6 @@ const Step4_ReviewScreen = () => {
           )}
         </SectionCard>
 
-        {/* ── Signature ── */}
         <SectionCard title="Signature" icon="✍️" theme={theme}>
           {signatureUri ? (
             <View style={styles.signatureWrap}>
@@ -187,7 +176,6 @@ const Step4_ReviewScreen = () => {
           )}
         </SectionCard>
 
-        {/* ── Autres parties ── */}
         {(form.otherDriver || form.otherPlate || form.otherInsurer) ? (
           <SectionCard title="Autres parties" icon="👤" theme={theme}>
             {form.otherDriver  ? <InfoRow label="Conducteur" value={form.otherDriver}  theme={theme} /> : null}
@@ -197,7 +185,6 @@ const Step4_ReviewScreen = () => {
           </SectionCard>
         ) : null}
 
-        {/* ── Buttons ── */}
         <PrimaryButton
           label={submitted ? '✅ Constat soumis' : '✅ Soumettre le constat'}
           onPress={handleSubmit}
@@ -232,7 +219,6 @@ const Step4_ReviewScreen = () => {
   );
 };
 
-// ── Sub-components ────────────────────────────────────────────────────────────
 const SectionCard = ({ title, icon, theme, children }: {
   title: string; icon: string; theme: any; children: React.ReactNode;
 }) => (
@@ -261,54 +247,36 @@ const styles = StyleSheet.create({
   headerSub:    { fontSize: 12, color: 'rgba(255,255,255,.6)', marginBottom: 12 },
   progressBar:  { height: 3, backgroundColor: 'rgba(255,255,255,.15)', borderRadius: 2 },
   progressFill: { height: 3, backgroundColor: '#00E5A0', borderRadius: 2 },
-
   body: { padding: 20, paddingBottom: 40 },
-
   submittedBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 14,
   },
   submittedIcon: { fontSize: 20 },
   submittedText: { fontSize: 13, fontWeight: '700', flex: 1 },
-
   typeBanner:      { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, borderWidth: 1, padding: 16, marginBottom: 14 },
   typeBannerIcon:  { fontSize: 32 },
   typeBannerTitle: { fontSize: 15, fontWeight: '800' },
   typeBannerSub:   { fontSize: 12, marginTop: 2 },
-
   card:       { borderRadius: 14, borderWidth: 1, overflow: 'hidden', marginBottom: 14 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, paddingBottom: 10 },
   cardIcon:   { fontSize: 16 },
   cardTitle:  { fontSize: 13, fontWeight: '800' },
   cardBody:   { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
-
   infoRow:   { flexDirection: 'row', gap: 10 },
   infoLabel: { fontSize: 11, fontWeight: '700', width: 90, flexShrink: 0 },
   infoValue: { fontSize: 12, flex: 1, lineHeight: 18 },
-
   photoWrap:  { marginRight: 10, position: 'relative' },
   photoThumb: { width: 80, height: 80, borderRadius: 10 },
   photoBadge: { position: 'absolute', bottom: 4, left: 4, backgroundColor: 'rgba(0,0,0,.6)', borderRadius: 8, padding: 3 },
-
   signatureWrap: { alignItems: 'center', gap: 8 },
   signatureImg:  { width: '100%', height: 100, borderRadius: 8 },
   signedText:    { fontSize: 12, fontWeight: '700' },
-
   empty: { fontSize: 12, fontStyle: 'italic' },
-
   pdfBtn: {
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    marginTop: 12,
+    height: 52, borderRadius: 14, borderWidth: 1.5,
+    alignItems: 'center', justifyContent: 'center',
+    marginBottom: 12, marginTop: 12,
   },
   pdfBtnText: { fontSize: 15, fontWeight: '700' },
 });

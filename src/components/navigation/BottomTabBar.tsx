@@ -100,7 +100,6 @@ const BottomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
                   <Path d="M12 5V19M5 12H19" stroke="#fff" strokeWidth={2.5} strokeLinecap="round" />
                 </Svg>
               </LinearGradient>
-              <View style={styles.fabGlow} />
             </TouchableOpacity>
           );
         }
@@ -121,7 +120,6 @@ const styles = StyleSheet.create({
   activeDot:  { position: 'absolute', bottom: -2, width: 4, height: 4, borderRadius: 2 },
   fabWrap:    { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: -18 },
   fab:        { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', shadowColor: '#4F46E5', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8, elevation: 8 },
-  fabGlow:    { position: 'absolute', width: 60, height: 60, borderRadius: 30, backgroundColor: 'transparent', borderWidth: 1.5, borderColor: 'rgba(79,70,229,.3)', top: -22 },
   fabIcon:    { fontSize: 26, color: '#fff', fontWeight: '800', marginTop: -2 },
 });
 

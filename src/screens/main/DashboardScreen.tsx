@@ -15,6 +15,7 @@ import { useAuthStore } from '../../store/authStore';
 import StatusChip       from '../../components/ui/StatusChip';
 import Avatar           from '../../components/ui/Avatar';
 import ClaimDetailModal from '../../components/ui/ClaimDetailModal';
+import ClaimTypeIcon    from '../../components/ui/ClaimTypeIcon';
 import { CLAIM_TYPE_CONFIG, ClaimType } from '../../types/claim.types';
 import { Claim } from '../../services/claims.service';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -58,7 +59,7 @@ const ClaimCard = ({ claim, theme, onPress }: { claim: Claim; theme: any; onPres
       activeOpacity={0.8}
     >
       <View style={[styles.claimTypeIcon, { backgroundColor: (cfg?.color ?? '#4F46E5') + '20' }]}>
-        <Text style={{ fontSize: 20 }}>{cfg?.icon ?? '📋'}</Text>
+        <ClaimTypeIcon type={claim.claim_type as ClaimType} size={22} color={cfg?.color ?? '#4F46E5'} />
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[styles.claimTitle, { color: theme.text1 }]} numberOfLines={1}>
