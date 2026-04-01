@@ -2,16 +2,24 @@ import BootSplash from 'react-native-bootsplash';
 import React, { useEffect, useState } from 'react';
 import { createStackNavigator, CardStyleInterpolators } from '@react-navigation/stack';
 import { RootStackParamList } from '../types/navigation.types';
-import { supabase }          from '../lib/supabase';
-import { View, Linking }     from 'react-native';
-import useTheme              from '../theme/useTheme';
-import { useAuthStore }      from '../store/authStore';
-import AuthNavigator         from './AuthNavigator';
-import MainTabNavigator      from './MainTabNavigator';
-import LoadingSpinner        from '../components/ui/LoadingSpinner';
-import SharedClaimScreen     from '../screens/claim/SharedClaimScreen';
+import { supabase }       from '../lib/supabase';
+import { View, Linking, Easing } from 'react-native';
+import useTheme           from '../theme/useTheme';
+import { useAuthStore }   from '../store/authStore';
+import AuthNavigator      from './AuthNavigator';
+import MainTabNavigator   from './MainTabNavigator';
+import LoadingSpinner     from '../components/ui/LoadingSpinner';
+import SharedClaimScreen  from '../screens/claim/SharedClaimScreen';
 
 const Stack = createStackNavigator<RootStackParamList>();
+
+const slideAnimation = {
+  cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+  transitionSpec: {
+    open:  { animation: 'timing' as const, config: { duration: 320, easing: Easing.out(Easing.poly(4)) } },
+    close: { animation: 'timing' as const, config: { duration: 280, easing: Easing.in(Easing.poly(4)) } },
+  },
+};
 
 const RootNavigator = () => {
   const { theme } = useTheme();
@@ -27,13 +35,12 @@ const RootNavigator = () => {
   };
 
   useEffect(() => {
-     BootSplash.hide({ fade: true });
+    BootSplash.hide({ fade: true });
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setStoreSession(data.session);
       if (data.session?.user) setUser(data.session.user);
       setChecking(false);
-      
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -53,12 +60,12 @@ const RootNavigator = () => {
   }, []);
 
   if (checking) {
-  return (
-    <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
-      <LoadingSpinner label="Chargement..." />
-    </View>
-  );
-}
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <LoadingSpinner label="Chargement..." />
+      </View>
+    );
+  }
 
   if (shareToken) {
     return (
@@ -73,15 +80,12 @@ const RootNavigator = () => {
     <Stack.Navigator
       id="root"
       screenOptions={{
-        headerShown: false,
-        cardStyleInterpolator: ({ current }) => ({
-          cardStyle: { opacity: current.progress },
-        }),
-        transitionSpec: {
-          open:  { animation: 'timing', config: { duration: 300 } },
-          close: { animation: 'timing', config: { duration: 300 } },
-        },
-      }}>
+        headerShown:      false,
+        gestureEnabled:   true,
+        gestureDirection: 'horizontal',
+        ...slideAnimation,
+      }}
+    >
       {session
         ? <Stack.Screen name="Main" component={MainTabNavigator} />
         : <Stack.Screen name="Auth" component={AuthNavigator}    />

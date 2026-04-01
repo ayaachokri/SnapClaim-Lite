@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { PDFDocument, rgb, StandardFonts } from 'https://esm.sh/pdf-lib@1.17.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin':  '*',
@@ -19,12 +20,11 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
-    // Fetch claim with photos and signature
+    // Fetch claim
     const { data: claim, error } = await supabase
       .from('claims')
       .select('*, photos:claim_photos(*), signatures(*)')
       .eq('id', claimId)
-      .eq('user_id', userId)
       .single();
 
     if (error || !claim) {
@@ -34,23 +34,188 @@ serve(async (req) => {
       );
     }
 
-    // Generate HTML
-    const html      = generateHTML(claim);
-    const htmlBytes = new TextEncoder().encode(html);
-    const fileName  = `${userId}/${claimId}/constat_${Date.now()}.html`;
+    // ── Create PDF ──────────────────────────────────────────────────────────
+    const pdfDoc  = await PDFDocument.create();
+    const page    = pdfDoc.addPage([595, 842]); // A4
+    const { width, height } = page.getSize();
 
-    // Delete old file if exists
-    await supabase.storage
-      .from('pdfs')
-      .remove([`${userId}/${claimId}`]);
+    const fontBold    = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-    // Upload with correct content type
+    const violet  = rgb(0.42, 0.39, 1.0);
+    const coral   = rgb(1.0, 0.30, 0.43);
+    const dark    = rgb(0.10, 0.09, 0.25);
+    const muted   = rgb(0.54, 0.53, 0.69);
+    const white   = rgb(1, 1, 1);
+    const lightBg = rgb(0.97, 0.96, 1.0);
+
+    let y = height - 40;
+
+    // ── Header background ───────────────────────────────────────────────────
+    page.drawRectangle({
+      x: 30, y: y - 90,
+      width: width - 60,
+      height: 100,
+      color: rgb(0.18, 0.06, 0.38),
+      borderRadius: 10,
+    });
+
+    // Header text
+    page.drawText('SNAPCLAIM LITE · CONSTAT OFFICIEL', {
+      x: 50, y: y - 20,
+      size: 9,
+      font: fontBold,
+      color: rgb(1, 1, 1, 0.6),
+    });
+
+    page.drawText(claim.title, {
+      x: 50, y: y - 42,
+      size: 18,
+      font: fontBold,
+      color: white,
+    });
+
+    page.drawText(`${claim.date} à ${claim.time ?? '--:--'} · ${claim.city ?? claim.address ?? ''}`, {
+      x: 50, y: y - 62,
+      size: 10,
+      font: fontRegular,
+      color: rgb(1, 1, 1, 0.7),
+    });
+
+    // Type badge
+    page.drawRectangle({
+      x: 50, y: y - 88,
+      width: 100, height: 18,
+      color: rgb(1, 1, 1, 0.15),
+      borderRadius: 9,
+    });
+    page.drawText((claim.claim_type ?? '').toUpperCase(), {
+      x: 58, y: y - 82,
+      size: 9, font: fontBold, color: white,
+    });
+
+    y -= 110;
+
+    // ── Helper functions ────────────────────────────────────────────────────
+    const drawSectionTitle = (title: string) => {
+      page.drawText(title, {
+        x: 50, y,
+        size: 10, font: fontBold, color: violet,
+      });
+      page.drawLine({
+        start: { x: 50, y: y - 4 },
+        end:   { x: width - 50, y: y - 4 },
+        thickness: 0.5,
+        color: rgb(0.88, 0.87, 1.0),
+      });
+      y -= 20;
+    };
+
+    const drawInfoRow = (label: string, value: string) => {
+      if (y < 60) {
+        const newPage = pdfDoc.addPage([595, 842]);
+        y = 800;
+      }
+      page.drawText(label, {
+        x: 50, y,
+        size: 10, font: fontBold, color: muted,
+      });
+      page.drawText(value, {
+        x: 200, y,
+        size: 10, font: fontRegular, color: dark,
+      });
+      y -= 18;
+    };
+
+    // ── Section: Informations ───────────────────────────────────────────────
+    drawSectionTitle('INFORMATIONS GÉNÉRALES');
+    drawInfoRow('Type',        claim.claim_type ?? '-');
+    drawInfoRow('Date',        claim.date ?? '-');
+    drawInfoRow('Heure',       claim.time ?? '-');
+    drawInfoRow('Statut',      claim.status ?? '-');
+    if (claim.description) {
+      drawInfoRow('Description', claim.description.substring(0, 60));
+    }
+    y -= 10;
+
+    // ── Section: Localisation ───────────────────────────────────────────────
+    drawSectionTitle('LOCALISATION');
+    drawInfoRow('Adresse', claim.address || 'Non renseignée');
+    if (claim.city) drawInfoRow('Ville', claim.city);
+    if (claim.latitude) {
+      drawInfoRow('GPS', `${claim.latitude.toFixed(4)}, ${claim.longitude.toFixed(4)}`);
+    }
+    y -= 10;
+
+    // ── Section: Autres parties ─────────────────────────────────────────────
+    if (claim.other_driver || claim.other_plate || claim.other_insurer) {
+      drawSectionTitle('AUTRES PARTIES');
+      if (claim.other_driver)  drawInfoRow('Conducteur', claim.other_driver);
+      if (claim.other_plate)   drawInfoRow('Plaque',     claim.other_plate);
+      if (claim.other_insurer) drawInfoRow('Assureur',   claim.other_insurer);
+      if (claim.witnesses)     drawInfoRow('Témoins',    claim.witnesses);
+      y -= 10;
+    }
+
+    // ── Section: Photos ─────────────────────────────────────────────────────
+    const photos = claim.photos ?? [];
+    if (photos.length > 0) {
+      drawSectionTitle(`PHOTOS (${photos.length})`);
+      drawInfoRow('Nombre', `${photos.length} photo(s) jointe(s)`);
+      photos.forEach((p: any) => {
+        drawInfoRow('Angle', p.angle_tag ?? '-');
+      });
+      y -= 10;
+    }
+
+    // ── Section: Signature ──────────────────────────────────────────────────
+    const sig = claim.signatures?.[0];
+    if (sig) {
+      drawSectionTitle('SIGNATURE');
+      drawInfoRow('Signé le', new Date(sig.signed_at).toLocaleDateString('fr-FR'));
+      y -= 10;
+
+      // Try to embed signature image
+      try {
+        const sigRes = await fetch(sig.signature_url);
+        const sigBuf = await sigRes.arrayBuffer();
+        const sigImg = await pdfDoc.embedPng(new Uint8Array(sigBuf));
+        page.drawImage(sigImg, {
+          x: 50, y: y - 80,
+          width: 200, height: 60,
+        });
+        y -= 90;
+      } catch {
+        drawInfoRow('Signature', 'Image non disponible');
+      }
+    }
+
+    // ── Footer ──────────────────────────────────────────────────────────────
+    const footerY = 30;
+    page.drawLine({
+      start: { x: 50, y: footerY + 14 },
+      end:   { x: width - 50, y: footerY + 14 },
+      thickness: 0.5,
+      color: rgb(0.88, 0.87, 1.0),
+    });
+    page.drawText(`Constat généré par SnapClaim Lite · ID: ${claim.id}`, {
+      x: 50, y: footerY,
+      size: 8, font: fontRegular, color: muted,
+    });
+    page.drawText(`Généré le ${new Date().toLocaleDateString('fr-FR')}`, {
+      x: width - 150, y: footerY,
+      size: 8, font: fontRegular, color: muted,
+    });
+
+    // ── Save PDF ─────────────────────────────────────────────────────────────
+    const pdfBytes = await pdfDoc.save();
+    const fileName = `${claimId}/constat.pdf`;
+
     const { error: uploadError } = await supabase.storage
       .from('pdfs')
-      .upload(fileName, htmlBytes, {
-        contentType: 'text/html; charset=utf-8',
-        upsert:      true,
-        cacheControl: '3600',
+      .upload(fileName, pdfBytes, {
+        contentType: 'application/pdf',
+        upsert: true,
       });
 
     if (uploadError) throw uploadError;
@@ -59,18 +224,13 @@ serve(async (req) => {
       .from('pdfs')
       .getPublicUrl(fileName);
 
-    // Update claim with pdf_url
     await supabase
       .from('claims')
       .update({ pdf_url: urlData.publicUrl })
       .eq('id', claimId);
 
-    // Return the HTML directly so it can be rendered in WebView
     return new Response(
-      JSON.stringify({
-        url:  urlData.publicUrl,
-        html: html,
-      }),
+      JSON.stringify({ url: urlData.publicUrl }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
@@ -81,194 +241,3 @@ serve(async (req) => {
     );
   }
 });
-
-function generateHTML(claim: any): string {
-  const photos = claim.photos ?? [];
-  const sig    = claim.signatures?.[0];
-
-  return `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Constat — ${claim.title}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: Arial, sans-serif;
-      background: #f8f8ff;
-      color: #1A1740;
-      padding: 32px;
-    }
-    .header {
-      background: linear-gradient(135deg, #2D1060, #5C1040);
-      color: white;
-      padding: 32px;
-      border-radius: 16px;
-      margin-bottom: 24px;
-    }
-    .header h1 { font-size: 28px; margin-bottom: 8px; }
-    .header p  { opacity: 0.7; font-size: 14px; }
-    .badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      margin-top: 8px;
-    }
-    .section {
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
-      border: 1px solid #E4E0FF;
-    }
-    .section h2 {
-      font-size: 14px;
-      font-weight: 800;
-      color: #6C63FF;
-      margin-bottom: 16px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    .info-row {
-      display: flex;
-      gap: 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid #f0eeff;
-    }
-    .info-row:last-child { border-bottom: none; }
-    .info-label {
-      font-size: 12px;
-      color: #8884B0;
-      font-weight: 700;
-      min-width: 120px;
-    }
-    .info-value {
-      font-size: 13px;
-      color: #1A1740;
-      font-weight: 600;
-    }
-    .photos-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .photo-item img {
-      width: 100%;
-      height: 120px;
-      object-fit: cover;
-      border-radius: 8px;
-    }
-    .photo-label {
-      font-size: 10px;
-      text-align: center;
-      margin-top: 4px;
-      color: #8884B0;
-    }
-    .signature-img {
-      max-width: 300px;
-      height: 120px;
-      border: 2px solid #6C63FF;
-      border-radius: 8px;
-      margin-top: 12px;
-    }
-    .footer {
-      text-align: center;
-      color: #8884B0;
-      font-size: 11px;
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1px solid #E4E0FF;
-    }
-    .status-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 800;
-      background: rgba(255,176,32,0.15);
-      color: #CC8000;
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <p>SNAPCLAIM LITE · CONSTAT OFFICIEL</p>
-    <h1>${claim.title}</h1>
-    <p>${claim.date} a ${claim.time ?? '--:--'} · ${claim.city ?? claim.address ?? ''}</p>
-    <span class="badge">${claim.claim_type?.toUpperCase()}</span>
-    <span class="status-badge" style="margin-left:8px">${claim.status?.toUpperCase()}</span>
-  </div>
-
-  <div class="section">
-    <h2>Informations generales</h2>
-    <div class="info-row">
-      <span class="info-label">Type</span>
-      <span class="info-value">${claim.claim_type}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">Date</span>
-      <span class="info-value">${claim.date}</span>
-    </div>
-    <div class="info-row">
-      <span class="info-label">Heure</span>
-      <span class="info-value">${claim.time ?? '-'}</span>
-    </div>
-    ${claim.description ? `
-    <div class="info-row">
-      <span class="info-label">Description</span>
-      <span class="info-value">${claim.description}</span>
-    </div>` : ''}
-  </div>
-
-  <div class="section">
-    <h2>Localisation</h2>
-    <div class="info-row">
-      <span class="info-label">Adresse</span>
-      <span class="info-value">${claim.address || 'Non renseignee'}</span>
-    </div>
-    ${claim.city ? `
-    <div class="info-row">
-      <span class="info-label">Ville</span>
-      <span class="info-value">${claim.city}</span>
-    </div>` : ''}
-    ${claim.latitude ? `
-    <div class="info-row">
-      <span class="info-label">Coordonnees</span>
-      <span class="info-value">${claim.latitude.toFixed(4)}, ${claim.longitude.toFixed(4)}</span>
-    </div>` : ''}
-  </div>
-
-  ${photos.length > 0 ? `
-  <div class="section">
-    <h2>Photos (${photos.length})</h2>
-    <div class="photos-grid">
-      ${photos.map((p: any) => `
-        <div class="photo-item">
-          <img src="${p.photo_url}" alt="${p.angle_tag}" />
-          <div class="photo-label">${p.angle_tag}</div>
-        </div>
-      `).join('')}
-    </div>
-  </div>` : ''}
-
-  ${sig ? `
-  <div class="section">
-    <h2>Signature</h2>
-    <div class="info-row">
-      <span class="info-label">Signe le</span>
-      <span class="info-value">${new Date(sig.signed_at).toLocaleDateString('fr-FR')}</span>
-    </div>
-    <img class="signature-img" src="${sig.signature_url}" alt="Signature" />
-  </div>` : ''}
-
-  <div class="footer">
-    <p>Constat genere par SnapClaim Lite · ID: ${claim.id}</p>
-    <p>Genere le ${new Date().toLocaleDateString('fr-FR')} a ${new Date().toLocaleTimeString('fr-FR')}</p>
-  </div>
-</body>
-</html>`;
-}
