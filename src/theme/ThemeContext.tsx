@@ -4,7 +4,6 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
-  useContext,
 } from 'react';
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -27,12 +26,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const scheme = useColorScheme();
   const [isDark, setIsDark] = useState<boolean>(scheme === 'dark');
 
-  // Load saved preference on mount
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEYS.THEME).then(saved => {
-      if (saved !== null) {
-        setIsDark(saved === 'dark');
-      }
+      if (saved !== null) setIsDark(saved === 'dark');
     });
   }, []);
 
@@ -45,7 +41,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const value = useMemo(() => ({
-    theme:  isDark ? darkTheme : lightTheme,
+    theme: isDark ? darkTheme : lightTheme,
     isDark,
     toggleTheme,
   }), [isDark, toggleTheme]);

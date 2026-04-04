@@ -1,28 +1,24 @@
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  StatusBar,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
+  View, Text, StyleSheet, ScrollView, StatusBar,
+  TouchableOpacity, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../../types/navigation.types';
 import useTheme from '../../theme/useTheme';
 import { useAuth } from '../../hooks/useAuth';
-import GradientHeader   from '../../components/layout/GradientHeader';
-import PrimaryButton    from '../../components/ui/PrimaryButton';
-import OutlineButton    from '../../components/ui/OutlineButton';
-import TextInputField   from '../../components/ui/TextInputField';
+import GradientHeader from '../../components/layout/GradientHeader';
+import PrimaryButton  from '../../components/ui/PrimaryButton';
+import OutlineButton  from '../../components/ui/OutlineButton';
+import TextInputField from '../../components/ui/TextInputField';
 
 type Nav = StackNavigationProp<AuthStackParamList, 'Login'>;
 
 const LoginScreen = () => {
-  const { theme, isDark } = useTheme();
+  const { theme }  = useTheme();
+  const { t }      = useTranslation();
   const navigation = useNavigation<Nav>();
   const { signIn, isLoading, error } = useAuth();
 
@@ -32,8 +28,7 @@ const LoginScreen = () => {
 
   const handleLogin = async () => {
     if (!email || !password) return;
-    const ok = await signIn(email, password);
-    // RootNavigator auto-redirects to Main on session change
+    await signIn(email, password);
   };
 
   return (
@@ -51,11 +46,11 @@ const LoginScreen = () => {
 
         <GradientHeader minHeight={180}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← Retour</Text>
+            <Text style={styles.backText}>{t('auth.back')}</Text>
           </TouchableOpacity>
           <Text style={styles.headerEmoji}>👋</Text>
-          <Text style={styles.headerTitle}>Bon retour !</Text>
-          <Text style={styles.headerSub}>Connectez-vous à votre compte</Text>
+          <Text style={styles.headerTitle}>{t('auth.welcomeBack')}</Text>
+          <Text style={styles.headerSub}>{t('auth.loginSub')}</Text>
         </GradientHeader>
 
         <View style={[styles.form, { backgroundColor: theme.bg }]}>
@@ -67,8 +62,8 @@ const LoginScreen = () => {
           ) : null}
 
           <TextInputField
-            label="Email"
-            placeholder="jean@exemple.com"
+            label={t('auth.email')}
+            placeholder={t('auth.emailPlaceholder')}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -77,46 +72,43 @@ const LoginScreen = () => {
           />
 
           <TextInputField
-            label="Mot de passe"
-            placeholder="8+ caractères"
+            label={t('auth.password')}
+            placeholder={t('auth.passwordPlaceholder')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry={!showPass}
           />
 
-          <TouchableOpacity
-            onPress={() => setShowPass(v => !v)}
-            style={styles.showPass}
-          >
+          <TouchableOpacity onPress={() => setShowPass(v => !v)} style={styles.showPass}>
             <Text style={[styles.showPassText, { color: theme.text3 }]}>
-              {showPass ? '🙈 Masquer' : '👁 Afficher'} le mot de passe
+              {showPass ? t('auth.hidePassword') : t('auth.showPassword')}
             </Text>
           </TouchableOpacity>
 
-          {/* ── Forgot password ── */}
           <TouchableOpacity
             style={styles.forgotRow}
             onPress={() => navigation.navigate('ForgotPassword')}
-            activeOpacity={0.7}>
+            activeOpacity={0.7}
+          >
             <Text style={[styles.forgotText, { color: theme.brand.violet }]}>
-              Mot de passe oublié ?
+              {t('auth.forgotPassword')}
             </Text>
           </TouchableOpacity>
 
           <PrimaryButton
-            label="Se connecter"
+            label={t('auth.login')}
             onPress={handleLogin}
             loading={isLoading}
             disabled={!email || !password}
           />
 
           <OutlineButton
-            label="Créer un compte"
+            label={t('auth.register')}
             onPress={() => navigation.navigate('Register')}
           />
 
           <Text style={[styles.terms, { color: theme.text3 }]}>
-            Données sécurisées · Chiffrement SSL 🔒
+            {t('auth.security')}
           </Text>
         </View>
       </ScrollView>
@@ -131,22 +123,14 @@ const styles = StyleSheet.create({
   headerEmoji: { fontSize: 32, marginBottom: 6 },
   headerTitle: { fontSize: 26, fontWeight: '800', color: '#fff', marginBottom: 4 },
   headerSub:   { fontSize: 13, color: 'rgba(255,255,255,0.6)' },
-  form: {
-    flex:    1,
-    padding: 24,
-    gap:     14,
-  },
-  errorBanner: {
-    borderRadius: 12,
-    borderWidth:  1,
-    padding:      12,
-  },
-  errorText:    { color: '#FF4D6D', fontSize: 13, fontWeight: '600' },
-  showPass:     { alignSelf: 'flex-start' },
-  showPassText: { fontSize: 12, fontWeight: '600' },
-  forgotRow:    { alignSelf: 'flex-end', marginTop: -4 },
-  forgotText:   { fontSize: 12, fontWeight: '700' },
-  terms:        { fontSize: 11, textAlign: 'center', marginTop: 4 },
+  form:        { flex: 1, padding: 24, gap: 14 },
+  errorBanner: { borderRadius: 12, borderWidth: 1, padding: 12 },
+  errorText:   { color: '#FF4D6D', fontSize: 13, fontWeight: '600' },
+  showPass:    { alignSelf: 'flex-start' },
+  showPassText:{ fontSize: 12, fontWeight: '600' },
+  forgotRow:   { alignSelf: 'flex-end', marginTop: -4 },
+  forgotText:  { fontSize: 12, fontWeight: '700' },
+  terms:       { fontSize: 11, textAlign: 'center', marginTop: 4 },
 });
 
 export default LoginScreen;

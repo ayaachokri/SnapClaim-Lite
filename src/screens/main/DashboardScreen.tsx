@@ -1,13 +1,9 @@
 import React, { useEffect, useCallback, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  StatusBar,
+  View, Text, StyleSheet, ScrollView,
+  TouchableOpacity, RefreshControl, StatusBar,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import useTheme from '../../theme/useTheme';
 import { useClaims }    from '../../hooks/useClaims';
 import { useAuthStore } from '../../store/authStore';
@@ -46,7 +42,9 @@ const ShareActionIcon = () => (
   </Svg>
 );
 
-const ClaimCard = ({ claim, theme, onPress }: { claim: Claim; theme: any; onPress: () => void }) => {
+const ClaimCard = ({ claim, theme, onPress, t }: {
+  claim: Claim; theme: any; onPress: () => void; t: any;
+}) => {
   const cfg = CLAIM_TYPE_CONFIG[claim.claim_type as ClaimType];
   return (
     <TouchableOpacity
@@ -62,7 +60,7 @@ const ClaimCard = ({ claim, theme, onPress }: { claim: Claim; theme: any; onPres
           {claim.title}
         </Text>
         <Text style={[styles.claimMeta, { color: theme.text3 }]}>
-          {claim.date} · {claim.city || claim.address || 'Localisation inconnue'}
+          {claim.date} · {claim.city || claim.address || t('dashboard.locationUnknown')}
         </Text>
         <StatusChip variant={claim.status} />
       </View>
@@ -74,6 +72,7 @@ const ClaimCard = ({ claim, theme, onPress }: { claim: Claim; theme: any; onPres
 const DashboardScreen = () => {
   const { theme }  = useTheme();
   const { user }   = useAuthStore();
+  const { t }      = useTranslation();
   const { claims, stats, isLoading, loadClaims, setActiveClaim, activeClaim, deleteClaim } = useClaims();
   useNotifications();
   const navigation = useNavigation<StackNavigationProp<any>>();
@@ -85,9 +84,9 @@ const DashboardScreen = () => {
 
   const greeting = () => {
     const h = new Date().getHours();
-    if (h < 12) return 'Bonjour';
-    if (h < 18) return 'Bon après-midi';
-    return 'Bonsoir';
+    if (h < 12) return t('dashboard.greeting_morning');
+    if (h < 18) return t('dashboard.greeting_afternoon');
+    return t('dashboard.greeting_evening');
   };
 
   const firstName = user?.user_metadata?.full_name?.split(' ')[0]
@@ -96,25 +95,32 @@ const DashboardScreen = () => {
   const QUICK_ACTIONS = [
     {
       icon:    <NewClaimIcon />,
-      label:   'Nouveau\nconstat',
+      label:   t('dashboard.newClaim'),
       bg:      '#4F46E5',
       shadow:  'rgba(79,70,229,.4)',
       onPress: () => navigation.navigate('Claim'),
     },
     {
       icon:    <MyClaimsIcon />,
-      label:   'Mes\nconstats',
+      label:   t('dashboard.myClaims'),
       bg:      '#7C3AED',
       shadow:  'rgba(124,58,237,.4)',
       onPress: () => navigation.navigate('History'),
     },
     {
       icon:    <ShareActionIcon />,
-      label:   'Partager',
+      label:   t('dashboard.share'),
       bg:      '#6366F1',
       shadow:  'rgba(99,102,241,.4)',
       onPress: () => navigation.navigate('Share'),
     },
+  ];
+
+  const STATS = [
+    { n: stats.total,  l: t('dashboard.total'),  color: '#fff',    bg: 'rgba(255,255,255,.12)' },
+    { n: stats.draft,  l: t('dashboard.draft'),  color: '#FCD34D', bg: 'rgba(252,211,77,.15)'  },
+    { n: stats.signed, l: t('dashboard.signed'), color: '#6EE7B7', bg: 'rgba(110,231,183,.12)' },
+    { n: stats.shared, l: t('dashboard.shared'), color: '#C4B5FD', bg: 'rgba(196,181,253,.12)' },
   ];
 
   return (
@@ -141,12 +147,7 @@ const DashboardScreen = () => {
               <Avatar name={user?.user_metadata?.full_name ?? user?.email ?? 'U'} size={44} />
             </View>
             <View style={styles.statsRow}>
-              {[
-                { n: stats.total,  l: 'Total',     color: '#fff',    bg: 'rgba(255,255,255,.12)' },
-                { n: stats.draft,  l: 'Brouillon', color: '#FCD34D', bg: 'rgba(252,211,77,.15)'  },
-                { n: stats.signed, l: 'Signé',     color: '#6EE7B7', bg: 'rgba(110,231,183,.12)' },
-                { n: stats.shared, l: 'Partagé',   color: '#C4B5FD', bg: 'rgba(196,181,253,.12)' },
-              ].map((s, i) => (
+              {STATS.map((s, i) => (
                 <View key={i} style={[styles.statCard, { backgroundColor: s.bg }]}>
                   <Text style={[styles.statN, { color: s.color }]}>{s.n}</Text>
                   <Text style={styles.statL}>{s.l}</Text>
@@ -159,7 +160,9 @@ const DashboardScreen = () => {
         {/* BODY */}
         <View style={styles.body}>
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: theme.text1 }]}>Actions rapides</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text1 }]}>
+              {t('dashboard.quickActions')}
+            </Text>
             <View style={styles.actionsRow}>
               {QUICK_ACTIONS.map((action, i) => (
                 <TouchableOpacity
@@ -177,18 +180,18 @@ const DashboardScreen = () => {
 
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: theme.text1 }]}>Constats récents</Text>
+              <Text style={[styles.sectionTitle, { color: theme.text1 }]}>
+                {t('dashboard.recentClaims')}
+              </Text>
               <TouchableOpacity onPress={() => navigation.navigate('History')}>
-                <Text style={[styles.seeAll, { color: '#4F46E5' }]}>Voir tout</Text>
+                <Text style={[styles.seeAll, { color: '#4F46E5' }]}>{t('dashboard.seeAll')}</Text>
               </TouchableOpacity>
             </View>
             {recentClaims.length === 0 && !isLoading ? (
               <View style={[styles.emptyCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={styles.emptyIcon}>📋</Text>
-                <Text style={[styles.emptyTitle, { color: theme.text1 }]}>Aucun constat</Text>
-                <Text style={[styles.emptySub, { color: theme.text3 }]}>
-                  Appuyez sur le bouton + pour créer votre premier constat
-                </Text>
+                <Text style={[styles.emptyTitle, { color: theme.text1 }]}>{t('dashboard.noClaim')}</Text>
+                <Text style={[styles.emptySub, { color: theme.text3 }]}>{t('dashboard.noClaimSub')}</Text>
               </View>
             ) : (
               recentClaims.map(claim => (
@@ -196,6 +199,7 @@ const DashboardScreen = () => {
                   key={claim.id}
                   claim={claim}
                   theme={theme}
+                  t={t}
                   onPress={() => { setActiveClaim(claim); setModalVisible(true); }}
                 />
               ))
@@ -205,15 +209,10 @@ const DashboardScreen = () => {
           <View style={[styles.tipCard, { backgroundColor: 'rgba(79,70,229,.06)', borderColor: 'rgba(79,70,229,.15)' }]}>
             <Text style={styles.tipIcon}>💡</Text>
             <View style={{ flex: 1, gap: 3 }}>
-              <Text style={[styles.tipTitle, { color: theme.text1 }]}>Conseil du jour</Text>
-              <Text style={[styles.tipText, { color: theme.text2 }]}>
-                Photographiez toujours les plaques d'immatriculation et les dégâts sous plusieurs angles pour un constat complet.
-              </Text>
+              <Text style={[styles.tipTitle, { color: theme.text1 }]}>{t('dashboard.tipTitle')}</Text>
+              <Text style={[styles.tipText, { color: theme.text2 }]}>{t('dashboard.tipText')}</Text>
             </View>
           </View>
-
-          
-
         </View>
       </ScrollView>
 
@@ -224,20 +223,16 @@ const DashboardScreen = () => {
         onDelete={async (id) => { await deleteClaim(id); setModalVisible(false); }}
         onShare={() => setModalVisible(false)}
       />
-
-      {/* TOAST */}
-      
-
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root:          { flex: 1 },
   header:        { position: 'relative', overflow: 'hidden', paddingBottom: 24 },
   headerBg:      { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#1E1B4B' },
   headerBlob1:   { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(99,102,241,.25)', top: -60, right: -40 },
-  headerBlob2:   { position: 'absolute', width: 150, height: 150, borderRadius: 75,  backgroundColor: 'rgba(124,58,237,.18)', bottom: -40, left: -30 },
+  headerBlob2:   { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(124,58,237,.18)', bottom: -40, left: -30 },
   headerContent: { padding: 20, paddingTop: 56, gap: 20, position: 'relative', zIndex: 1 },
   headerTop:     { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   greeting:      { fontSize: 12, color: 'rgba(255,255,255,.65)', fontWeight: '600', marginBottom: 2 },
