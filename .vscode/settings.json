@@ -1,3 +1,11 @@
 {
-    "java.configuration.updateBuildConfiguration": "interactive"
+  "js/ts.implicitProjectConfig.experimentalDecorators": true,
+  "typescript.preferences.includePackageJsonAutoImports": "auto",
+  "typescript.diagnostics.ignoredCodes": [
+    2307,
+    2304
+  ],
+  "deno.enablePaths": [
+    "supabase/functions"
+  ]
 }

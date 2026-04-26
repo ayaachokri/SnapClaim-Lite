@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity,
-} from 'react-native';
-import { TabView, SceneMap } from 'react-native-tab-view';
-import { MainTabParamList } from '../types/navigation.types';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { TabView } from 'react-native-tab-view';
 import useTheme from '../theme/useTheme';
 import ClaimNavigator   from './ClaimNavigator';
 import DashboardScreen  from '../screens/main/DashboardScreen';
@@ -14,11 +11,12 @@ import ShareModal       from '../components/ui/ShareModal';
 import BottomTabBar     from '../components/navigation/BottomTabBar';
 import { useClaims }    from '../hooks/useClaims';
 import { Claim }        from '../services/claims.service';
-import Svg, { Path, Circle } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
-// ── Share Screen ─────────────────────────────────────────────────────────────
+// ── Share Screen ──────────────────────────────────────────────────────────────
 const ShareScreen = () => {
   const { theme }  = useTheme();
+  const { t }      = useTranslation();
   const { claims } = useClaims();
   const [modalVisible,  setModalVisible]  = useState(false);
   const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null);
@@ -27,10 +25,10 @@ const ShareScreen = () => {
     <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
       <Text style={{ fontSize: 32 }}>📤</Text>
       <Text style={{ fontSize: 18, fontWeight: '800', color: theme.text1 }}>
-        Partager un constat
+        {t('share.title')}
       </Text>
       <Text style={{ fontSize: 13, color: theme.text3, textAlign: 'center' }}>
-        Sélectionnez un constat pour le partager
+        {t('share.sub')}
       </Text>
       {claims.slice(0, 3).map(claim => (
         <TouchableOpacity
@@ -44,7 +42,7 @@ const ShareScreen = () => {
       ))}
       {claims.length === 0 && (
         <Text style={{ fontSize: 12, color: theme.text3, textAlign: 'center', fontStyle: 'italic' }}>
-          Aucun constat disponible. Créez-en un d'abord.
+          {t('share.empty')}
         </Text>
       )}
       <ShareModal claim={selectedClaim} visible={modalVisible} onClose={() => setModalVisible(false)} />
@@ -61,9 +59,9 @@ const TABS = [
   { key: 'Settings',  name: 'Settings'  },
 ];
 
-// ── Main ─────────────────────────────────────────────────────────────────────
+// ── Main ──────────────────────────────────────────────────────────────────────
 const MainTabNavigator = () => {
-  const { theme }   = useTheme();
+  const { theme }       = useTheme();
   const { deleteClaim } = useClaims();
   const [index, setIndex] = useState(0);
   const [modalVisible,  setModalVisible]  = useState(false);
@@ -85,10 +83,9 @@ const MainTabNavigator = () => {
     }
   };
 
-  // Build a fake navigation state to pass to BottomTabBar
   const fakeState = {
     index,
-    routes: TABS.map((t, i) => ({ key: t.key, name: t.name })),
+    routes: TABS.map(t => ({ key: t.key, name: t.name })),
   };
 
   const fakeNavigation = {
@@ -107,10 +104,12 @@ const MainTabNavigator = () => {
         onIndexChange={setIndex}
         renderTabBar={() => null}
         swipeEnabled={true}
+        // ✅ Fix slide animation
         animationEnabled={true}
+        lazy={true}
+        lazyPreloadDistance={1}
       />
 
-      {/* Custom Bottom Tab Bar */}
       <BottomTabBar
         state={fakeState as any}
         navigation={fakeNavigation as any}

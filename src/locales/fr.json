@@ -141,6 +141,11 @@
     "trust1": "🔒 SSL",
     "trust2": "✅ Gratuit",
     "trust3": "🚀 Rapide"
+  },
+  "share": {
+    "title": "Partager un constat",
+    "sub": "Sélectionnez un constat pour le partager",
+    "empty": "Aucun constat disponible. Créez-en un d'abord."
   }
   
   

@@ -1,27 +1,27 @@
 {
   "compilerOptions": {
     "strict": false,
-    "baseUrl": ".",
     "paths": {
-      "@/*":            ["src/*"],
-      "@components/*": ["src/components/*"],
-      "@screens/*":    ["src/screens/*"],
-      "@hooks/*":      ["src/hooks/*"],
-      "@services/*":   ["src/services/*"],
-      "@store/*":      ["src/store/*"],
-      "@constants/*":  ["src/constants/*"],
-      "@theme/*":      ["src/theme/*"],
-      "@appTypes/*":   ["src/types/*"],
-      "@lib/*":        ["src/lib/*"],
-      "@navigation/*": ["src/navigation/*"],
-      "@assets/*":     ["src/assets/*"]
+      "@/*":            ["./src/*"],
+      "@components/*": ["./src/components/*"],
+      "@screens/*":    ["./src/screens/*"],
+      "@hooks/*":      ["./src/hooks/*"],
+      "@services/*":   ["./src/services/*"],
+      "@store/*":      ["./src/store/*"],
+      "@constants/*":  ["./src/constants/*"],
+      "@theme/*":      ["./src/theme/*"],
+      "@appTypes/*":   ["./src/types/*"],
+      "@lib/*":        ["./src/lib/*"],
+      "@navigation/*": ["./src/navigation/*"],
+      "@assets/*":     ["./src/assets/*"]
     },
     "jsx": "react-native",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "target": "ES2020"
   },
   "exclude": [
     "node_modules",

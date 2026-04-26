@@ -142,4 +142,10 @@
     "trust2": "✅ Free",
     "trust3": "🚀 Fast"
   }
+  ,
+  "share": {
+    "title": "Share a claim",
+    "sub": "Select a claim to share",
+    "empty": "No claims available. Create one first."
+  }
 }
