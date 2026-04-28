@@ -104,22 +104,25 @@ export const claimsService = {
   },
 
   async savePhotos(
-    claimId: string,
-    photos:  UploadedPhoto[]
-  ): Promise<void> {
-    const rows = photos.map(p => ({
-      claim_id:  claimId,
-      photo_url: p.url,
-      angle_tag: p.angle,
-      file_size: p.fileSize,
-    }));
+  claimId: string,
+  userId: string,
+  photos:  UploadedPhoto[]
+): Promise<void> {
+  const rows = photos.map(p => ({
+    claim_id:     claimId,
+    user_id:      userId,
+    public_url:   p.url,        // ✅ était photo_url
+    storage_path: p.path,       // ✅ nouveau
+    angle_tag:    p.angle,
+    file_size_kb: Math.round(p.fileSize / 1024), // ✅ était file_size
+  }));
 
-    const { error } = await supabase
-      .from('claim_photos')
-      .insert(rows);
+  const { error } = await supabase
+    .from('claim_photos')
+    .insert(rows);
 
-    if (error) throw error;
-  },
+  if (error) throw error;
+},
 
   async getStats(userId: string): Promise<{
     total: number;

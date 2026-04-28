@@ -103,7 +103,7 @@ const MainTabNavigator = () => {
         renderScene={renderScene}
         onIndexChange={setIndex}
         renderTabBar={() => null}
-        swipeEnabled={true}
+        swipeEnabled={false}
         // ✅ Fix slide animation
         animationEnabled={true}
         lazy={true}

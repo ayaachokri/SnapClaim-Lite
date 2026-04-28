@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { CapturedPhoto } from './camera.service';
+import { decode } from 'base64-arraybuffer'; // ✅ Fix
 
 export interface UploadedPhoto {
   url:       string;
@@ -11,55 +12,53 @@ export interface UploadedPhoto {
 export const photosService = {
 
   async uploadPhoto(
-    photo: CapturedPhoto,
+    photo:   CapturedPhoto,
     claimId: string,
     userId:  string
   ): Promise<UploadedPhoto> {
-    const ext      = 'jpg';
-    const fileName = `${claimId}/${photo.angle}_${Date.now()}.${ext}`;
-    const path     = `${userId}/${fileName}`;
+    const ext         = 'jpg';
+    const fileName    = `${claimId}/${photo.angle}_${Date.now()}.${ext}`;
+    const storagePath = `${userId}/${fileName}`;
 
-    // Read file as blob
-    const response = await fetch(photo.uri);
-    const blob     = await response.blob();
+    // ✅ Fix — Use RNBlobUtil to read local file as base64
+    const RNBlobUtil = require('react-native-blob-util').default;
+    const cleanUri   = photo.uri.replace('file://', '');
+    const base64Data = await RNBlobUtil.fs.readFile(cleanUri, 'base64');
 
-    // Upload to Supabase Storage
-    const { data, error } = await supabase.storage
+    // ✅ Fix — Use decode instead of Blob
+    const { error } = await supabase.storage
       .from('claim-photos')
-      .upload(path, blob, {
-        contentType:  'image/jpeg',
-        upsert:       false,
+      .upload(storagePath, decode(base64Data), {
+        contentType: 'image/jpeg',
+        upsert:      false,
       });
 
     if (error) throw error;
 
-    // Get public URL
     const { data: urlData } = supabase.storage
       .from('claim-photos')
-      .getPublicUrl(path);
+      .getPublicUrl(storagePath);
 
     return {
       url:      urlData.publicUrl,
-      path,
+      path:     storagePath,
       angle:    photo.angle,
       fileSize: photo.fileSize,
     };
   },
 
   async uploadMultiple(
-    photos:  CapturedPhoto[],
-    claimId: string,
-    userId:  string,
+    photos:      CapturedPhoto[],
+    claimId:     string,
+    userId:      string,
     onProgress?: (done: number, total: number) => void
   ): Promise<UploadedPhoto[]> {
     const results: UploadedPhoto[] = [];
-
     for (let i = 0; i < photos.length; i++) {
       const uploaded = await photosService.uploadPhoto(photos[i], claimId, userId);
       results.push(uploaded);
       onProgress?.(i + 1, photos.length);
     }
-
     return results;
   },
 

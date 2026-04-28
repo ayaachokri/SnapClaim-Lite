@@ -10,6 +10,7 @@ import { useClaimStore }       from '../../store/claimStore';
 import { CLAIM_TYPE_CONFIG, ClaimType } from '../../types/claim.types';
 import { ANGLE_GUIDES }        from '../../services/camera.service';
 import { claimsService }       from '../../services/claims.service';
+import { photosService }       from '../../services/photos.service';
 import useTheme                from '../../theme/useTheme';
 import GradientHeader          from '../../components/layout/GradientHeader';
 import PrimaryButton           from '../../components/ui/PrimaryButton';
@@ -18,6 +19,7 @@ import { supabase }            from '../../lib/supabase';
 import { pdfService }          from '../../lib/pdf';
 import { showToast }           from '../../components/ui/Toast';
 import { useTranslation }      from 'react-i18next';
+import { decode }              from 'base64-arraybuffer';
 
 type Nav = StackNavigationProp<ClaimStackParamList, 'Step4_Review'>;
 
@@ -37,14 +39,13 @@ const Step4_ReviewScreen = () => {
     ? CLAIM_TYPE_CONFIG[form.claimType as ClaimType]
     : null;
 
-  // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = () => {
     if (submitted) return;
     Alert.alert(
       'Soumettre le constat',
       'Confirmez-vous la creation de ce constat ?',
       [
-        { text: 'Annuler',    style: 'cancel' },
+        { text: 'Annuler',   style: 'cancel' },
         { text: 'Confirmer', onPress: doSubmit },
       ]
     );
@@ -55,18 +56,90 @@ const Step4_ReviewScreen = () => {
     try {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (!currentUser) { showToast.error('Utilisateur non connecte.'); return; }
+
+      console.log('=== SUBMIT START ===');
+      console.log('Photos:', photos.length);
+      console.log('Signature:', signatureUri ? 'EXISTS length:' + signatureUri.length : 'NULL');
+
+      // ── Step 1 : Create claim ──────────────────────────────────────────
       const claim = await claimsService.createClaim(form, currentUser.id);
+      console.log('Claim created:', claim.id);
       setClaimId(claim.id);
+
+      // ── Step 2 : Upload photos ─────────────────────────────────────────
+      if (photos.length > 0) {
+        console.log('Uploading photos...');
+        try {
+          showToast.info(`Upload de ${photos.length} photo(s)...`);
+          const uploadedPhotos = await photosService.uploadMultiple(
+            photos, claim.id, currentUser.id,
+          );
+          console.log('Photos uploaded:', uploadedPhotos.length);
+          await claimsService.savePhotos(claim.id, currentUser.id, uploadedPhotos);
+          console.log('Photos saved!');
+        } catch (photoErr: any) {
+          console.error('PHOTO ERROR:', photoErr?.message);
+        }
+      } else {
+        console.log('No photos to upload');
+      }
+
+      // ── Step 3 : Upload signature ──────────────────────────────────────
+      if (signatureUri) {
+        console.log('Uploading signature...');
+        try {
+          const base64Data = signatureUri.replace(/^data:image\/png;base64,/, '');
+          console.log('Base64 length:', base64Data.length);
+          const sigPath = `${currentUser.id}/${claim.id}/signature.png`;
+
+          const { error: sigUploadErr } = await supabase.storage
+            .from('signatures')
+            .upload(sigPath, decode(base64Data), {
+              contentType: 'image/png',
+              upsert:      true,
+            });
+
+          if (sigUploadErr) {
+            console.error('SIG UPLOAD ERROR:', sigUploadErr.message);
+          } else {
+            console.log('Signature uploaded!');
+            const { data: sigUrlData } = supabase.storage
+              .from('signatures')
+              .getPublicUrl(sigPath);
+
+            const { error: insertErr } = await supabase.from('signatures').insert({
+              claim_id:      claim.id,
+              user_id:       currentUser.id,
+              signature_url: sigUrlData.publicUrl,
+              signed_at:     new Date().toISOString(),
+            });
+
+            if (insertErr) {
+              console.error('SIG INSERT ERROR:', insertErr.message);
+            } else {
+              console.log('Signature saved to DB!');
+              await claimsService.updateClaim(claim.id, { status: 'signed' });
+              console.log('Status updated to signed!');
+            }
+          }
+        } catch (sigErr: any) {
+          console.error('SIG CATCH ERROR:', sigErr?.message);
+        }
+      } else {
+        console.log('No signature to upload');
+      }
+
       setSubmitted(true);
       showToast.success('Constat enregistre !', '✅ Soumis');
+
     } catch (err: any) {
+      console.error('SUBMIT ERROR:', err?.message);
       showToast.error(err?.message ?? 'Impossible de creer le constat.');
     } finally {
       setLoading(false);
     }
   };
 
-  // ── Generate PDF ──────────────────────────────────────────────────────────
   const handleGeneratePDF = async () => {
     if (!claimId) { showToast.info('Soumettez d\'abord le constat.'); return; }
     setPdfLoading(true);
@@ -83,7 +156,6 @@ const Step4_ReviewScreen = () => {
     }
   };
 
-  // ── Open PDF ──────────────────────────────────────────────────────────────
   const handleOpenPDF = async () => {
     if (!pdfUrl) return;
     try {
@@ -93,18 +165,16 @@ const Step4_ReviewScreen = () => {
     }
   };
 
-  // ── Download PDF ──────────────────────────────────────────────────────────
   const handleDownloadPDF = async () => {
     if (!pdfUrl) return;
     try {
       await pdfService.downloadPDF(pdfUrl, form.title || 'constat');
-      showToast.success('PDF sauvegarde dans Telechargements', '⬇️ Telechcharge');
+      showToast.success('PDF sauvegarde dans Telechargements', '⬇️ Telecharge');
     } catch {
       showToast.error('Impossible de telecharger le PDF.');
     }
   };
 
-  // ── Send by email ─────────────────────────────────────────────────────────
   const handleSendEmail = () => {
     if (!pdfUrl || !claimId) return;
     Alert.prompt(
@@ -129,14 +199,16 @@ const Step4_ReviewScreen = () => {
     );
   };
 
-  // ── Finish & reset ────────────────────────────────────────────────────────
   const handleFinish = () => {
     Alert.alert(
       'Terminer',
       'Voulez-vous terminer et revenir au tableau de bord ?',
       [
         { text: 'Rester',   style: 'cancel' },
-        { text: 'Terminer', onPress: () => { resetClaim(); navigation.navigate('Step1_Photo'); } },
+        { text: 'Terminer', onPress: () => {
+          resetClaim();
+          navigation.navigate('Step1_Photo');
+        }},
       ]
     );
   };
@@ -159,7 +231,6 @@ const Step4_ReviewScreen = () => {
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
 
-        {/* ── Submitted banner ── */}
         {submitted && !pdfUrl && (
           <View style={[styles.banner, { backgroundColor: 'rgba(0,229,160,.08)', borderColor: 'rgba(0,229,160,.25)' }]}>
             <Text style={styles.bannerIcon}>✅</Text>
@@ -169,14 +240,11 @@ const Step4_ReviewScreen = () => {
           </View>
         )}
 
-        {/* ── PDF Ready banner ── */}
         {pdfUrl && (
           <View style={[styles.banner, { backgroundColor: 'rgba(79,70,229,.08)', borderColor: 'rgba(79,70,229,.25)' }]}>
             <Text style={styles.bannerIcon}>📄</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.bannerText, { color: '#4F46E5' }]}>
-                PDF officiel pret !
-              </Text>
+              <Text style={[styles.bannerText, { color: '#4F46E5' }]}>PDF officiel pret !</Text>
               <Text style={[styles.bannerSub, { color: theme.text3 }]}>
                 Utilisez les boutons ci-dessous pour le consulter ou le partager.
               </Text>
@@ -184,7 +252,6 @@ const Step4_ReviewScreen = () => {
           </View>
         )}
 
-        {/* ── Claim type banner ── */}
         {cfg && (
           <View style={[styles.typeBanner, {
             backgroundColor: cfg.color + '15',
@@ -193,19 +260,18 @@ const Step4_ReviewScreen = () => {
             <Text style={styles.typeBannerIcon}>{cfg.icon}</Text>
             <View style={{ flex: 1 }}>
               <Text style={[styles.typeBannerTitle, { color: theme.text1 }]}>{form.title}</Text>
-              <Text style={[styles.typeBannerSub,   { color: theme.text2 }]}>
+              <Text style={[styles.typeBannerSub, { color: theme.text2 }]}>
                 {cfg.label} · {form.date} a {form.time}
               </Text>
             </View>
           </View>
         )}
 
-        {/* ── Info sections ── */}
         <SectionCard title="Informations" icon="📋" theme={theme}>
-          <InfoRow label="Titre"       value={form.title        || '—'} theme={theme} />
-          <InfoRow label="Type"        value={cfg?.label        || '—'} theme={theme} />
-          <InfoRow label="Date"        value={form.date         || '—'} theme={theme} />
-          <InfoRow label="Heure"       value={form.time         || '—'} theme={theme} />
+          <InfoRow label="Titre"       value={form.title   || '—'} theme={theme} />
+          <InfoRow label="Type"        value={cfg?.label   || '—'} theme={theme} />
+          <InfoRow label="Date"        value={form.date    || '—'} theme={theme} />
+          <InfoRow label="Heure"       value={form.time    || '—'} theme={theme} />
           {form.description ? <InfoRow label="Description" value={form.description} theme={theme} /> : null}
         </SectionCard>
 
@@ -254,7 +320,6 @@ const Step4_ReviewScreen = () => {
           </SectionCard>
         ) : null}
 
-        {/* ══ STEP 1 : Submit button ══ */}
         {!submitted && (
           <PrimaryButton
             label="Soumettre le constat"
@@ -264,10 +329,12 @@ const Step4_ReviewScreen = () => {
           />
         )}
 
-        {/* ══ STEP 2 : Generate PDF button ══ */}
         {submitted && !pdfUrl && (
           <TouchableOpacity
-            style={[styles.generateBtn, { borderColor: '#4F46E5', backgroundColor: 'rgba(79,70,229,0.10)' }]}
+            style={[styles.generateBtn, {
+              borderColor:     '#4F46E5',
+              backgroundColor: 'rgba(79,70,229,0.10)',
+            }]}
             onPress={handleGeneratePDF}
             disabled={pdfLoading}
             activeOpacity={0.85}
@@ -287,14 +354,12 @@ const Step4_ReviewScreen = () => {
           </TouchableOpacity>
         )}
 
-        {/* ══ STEP 3 : PDF Actions (shown after PDF is ready) ══ */}
         {pdfUrl && (
           <View style={styles.pdfActionsContainer}>
             <Text style={[styles.pdfActionsTitle, { color: theme.text1 }]}>
               PDF Officiel Pret
             </Text>
 
-            {/* Open PDF */}
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: 'rgba(79,70,229,0.10)', borderColor: '#4F46E5' }]}
               onPress={handleOpenPDF}
@@ -308,7 +373,6 @@ const Step4_ReviewScreen = () => {
               <Text style={[styles.actionArrow, { color: '#4F46E5' }]}>›</Text>
             </TouchableOpacity>
 
-            {/* Download PDF */}
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: 'rgba(16,185,129,0.10)', borderColor: '#10B981' }]}
               onPress={handleDownloadPDF}
@@ -322,7 +386,6 @@ const Step4_ReviewScreen = () => {
               <Text style={[styles.actionArrow, { color: '#10B981' }]}>›</Text>
             </TouchableOpacity>
 
-            {/* Send by email */}
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: 'rgba(99,102,241,0.10)', borderColor: '#6366F1' }]}
               onPress={handleSendEmail}
@@ -336,7 +399,6 @@ const Step4_ReviewScreen = () => {
               <Text style={[styles.actionArrow, { color: '#6366F1' }]}>›</Text>
             </TouchableOpacity>
 
-            {/* Finish */}
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: 'rgba(245,158,11,0.10)', borderColor: '#F59E0B' }]}
               onPress={handleFinish}
@@ -352,7 +414,6 @@ const Step4_ReviewScreen = () => {
           </View>
         )}
 
-        {/* Back button — only visible before PDF is generated */}
         {!pdfUrl && (
           <OutlineButton label="Modifier" onPress={() => navigation.goBack()} />
         )}
@@ -362,7 +423,6 @@ const Step4_ReviewScreen = () => {
   );
 };
 
-// ── Sub-components ────────────────────────────────────────────────────────────
 const SectionCard = ({ title, icon, theme, children }: {
   title: string; icon: string; theme: any; children: React.ReactNode;
 }) => (
@@ -382,7 +442,6 @@ const InfoRow = ({ label, value, theme }: { label: string; value: string; theme:
   </View>
 );
 
-// ── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   root:    { flex: 1 },
   backBtn: { marginBottom: 8, alignSelf: 'flex-start' },
@@ -435,9 +494,7 @@ const styles = StyleSheet.create({
   generateBtnText: { fontSize: 15, fontWeight: '800' },
   pdfLoadingRow:   { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
-  pdfActionsContainer: {
-    gap: 10, marginBottom: 16,
-  },
+  pdfActionsContainer: { gap: 10, marginBottom: 16 },
   pdfActionsTitle: {
     fontSize: 13, fontWeight: '800',
     textTransform: 'uppercase', letterSpacing: 1.2,
